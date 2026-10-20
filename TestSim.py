@@ -166,115 +166,22 @@ def main():
     
     s = TestSim()
 
-    # Load the Project 1 test topology.
-    s.loadTopo("project1.topo")
+    s.loadTopo("multipacket.topo")
     s.loadNoise("no_noise.txt")
     s.bootAll()
 
-    # Show routing information.
     s.addChannel(s.ROUTING_CHANNEL)
 
-    # Allow neighbor discovery and routing tables to initialize.
-    s.runTime(20)
+    # Give all 12 nodes time to converge.
+    s.runTime(100)
 
-    # Test 1: Print Node 2's routing table.
-    s.routeDMP(2)
-    s.runTime(1)
-
-    # Test 2: Print Node 3's routing table.
-    s.routeDMP(3)
-    s.runTime(1)
-
-    # Test 3: Print Node 1's routing table.
+    print "=== NODE 1 ROUTING TABLE ==="
     s.routeDMP(1)
     s.runTime(1)
 
-    # Test 4: Turn off Node 3.
-    s.moteOff(3)
-
-    # Allow Node 2 to detect the missing neighbor.
-    s.runTime(20)
-
-    # Test 5: Print Node 2's updated routing table.
-    s.routeDMP(2)
+    print "=== NODE 12 ROUTING TABLE ==="
+    s.routeDMP(12)
     s.runTime(1)
-
-
-
-
-    
-
-    # # Allow nodes to boot and discover initial neighbors.
-    # s.runTime(20)
-
-
-    # # --------------------------------------------------
-    # # TEST 1: Initial Neighbor Discovery
-    # # --------------------------------------------------
-
-    # print "TEST 1: Initial Neighbor Tables"
-
-    # s.neighborDMP(1)
-    # s.runTime(1)
-
-    # s.neighborDMP(2)
-    # s.runTime(1)
-
-    # s.neighborDMP(3)
-    # s.runTime(1)
-
-    # s.neighborDMP(4)
-    # s.runTime(1)
-
-
-    # # --------------------------------------------------
-    # # TEST 2: Multi-hop Flooding
-    # # Node 1 -> Node 3 through Node 2
-    # # --------------------------------------------------
-
-    # print "TEST 2: Flood Node 1 -> Node 3"
-
-    # s.ping(1, 3, "Multi-hop Ping")
-    # s.runTime(10)
-
-
-    # # --------------------------------------------------
-    # # TEST 3: New Neighbor Appears
-    # # --------------------------------------------------
-
-    # print "TEST 3: Add Node 3 <-> Node 4"
-
-    # s.r.add(3, 4, -54.0)
-    # s.r.add(4, 3, -54.0)
-
-    # # Give Neighbor Discovery time to find the new link.
-    # s.runTime(10)
-
-    # s.neighborDMP(3)
-    # s.runTime(1)
-
-    # s.neighborDMP(4)
-    # s.runTime(1)
-
-
-    # # --------------------------------------------------
-    # # TEST 4: Neighbor Drops Out
-    # # --------------------------------------------------
-
-    # print "TEST 4: Remove Node 3 <-> Node 4"
-
-    # s.r.remove(3, 4)
-    # s.r.remove(4, 3)
-
-    # # Allow stale-neighbor timeout to expire.
-    # s.runTime(10)
-
-    # s.neighborDMP(3)
-    # s.runTime(1)
-
-    # s.neighborDMP(4)
-    # s.runTime(1)
-
 
 if __name__ == '__main__':
 

@@ -1,3 +1,4 @@
+#include "../../includes/am_types.h"
 
 configuration RouteC {
 
@@ -25,4 +26,16 @@ implementation {
 
     // Connect RouteP to its periodic timer.
     RouteP.RouteTimer -> RouteTimer;
+
+    // Project 2: DV advertisements use their own AM type.
+    components new SimpleSendC(AM_DV) as DVSender;
+    RouteP.DVSender -> DVSender;
+    
+    // Receive DV advertisements separately from Project 1.
+    components new AMReceiverC(AM_DV) as DVReceiver;
+    RouteP.DVReceive -> DVReceiver;
+    
+    // Read the immediate sender's radio address.
+    components ActiveMessageC;
+    RouteP.AMPacket -> ActiveMessageC.AMPacket;
 }
