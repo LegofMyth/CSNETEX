@@ -29,10 +29,21 @@ module Node{
 
    // Project 2: Access the local routing table.
    uses interface Route;
+
+   // Project 2: Network-layer forwarding.
+   uses interface IP;
 }
 
 implementation{
    pack sendPackage;
+
+   // Phase 3: Default TTL for routed packets.
+   enum {
+       IP_DEFAULT_TTL = 15
+   };
+
+   // Unique sequence number for outgoing pings.
+   uint16_t pingSequence = 0;
 
    // Prototypes tells the compiler that this helper function exists later in the file
    void makePack(pack *Package, uint16_t src, uint16_t dest, uint16_t TTL, uint16_t Protocol, uint16_t seq, uint8_t *payload, uint8_t length);
@@ -72,19 +83,135 @@ implementation{
       return msg;
    }
 
+   // PROJECT 2 - PHASE 3
+   // Called when an IP packet reaches this node.
+   // event void IP.receive(pack packet) {
+
+   //    dbg(ROUTING_CHANNEL,
+   //       "Node %d delivered IP packet: "
+   //       "src=%d dest=%d protocol=%d seq=%d\n",
+   //       TOS_NODE_ID,
+   //       packet.src,
+   //       packet.dest,
+   //       packet.protocol,
+   //       packet.seq);
+   // }
+
+   
+   // PROJECT 2 - PHASE 3
+   // Process IP packets delivered to this node.
+   event void IP.receive(pack packet) {
+
+      // A routed PING request reached its destination.
+      if (packet.protocol == PROTOCOL_PING) {
+
+         pack reply;
+         error_t result;
+
+         dbg(ROUTING_CHANNEL,
+            "Node %d received PING from %d seq=%d\n",
+            TOS_NODE_ID,
+            packet.src,
+            packet.seq);
+
+         // Prepare a reply addressed to the original sender.
+         makePack(
+            &reply,
+            TOS_NODE_ID,
+            packet.src,
+            IP_DEFAULT_TTL,
+            PROTOCOL_PINGREPLY,
+            packet.seq,
+            (uint8_t*)packet.payload,
+            PACKET_MAX_PAYLOAD_SIZE
+         );
+
+         dbg(ROUTING_CHANNEL,
+            "Node %d sending routed PINGREPLY to %d\n",
+            TOS_NODE_ID,
+            packet.src);
+
+         // The reply also uses Distance Vector routing.
+         result = call IP.send(reply);
+
+         if (result != SUCCESS) {
+            dbg(ROUTING_CHANNEL,
+               "Node %d could not send PINGREPLY to %d\n",
+               TOS_NODE_ID,
+               packet.src);
+         }
+
+      }
+      // A routed PING reply reached its original sender.
+      else if (packet.protocol == PROTOCOL_PINGREPLY) {
+
+         dbg(ROUTING_CHANNEL,
+            "Node %d received PINGREPLY from %d seq=%d\n",
+            TOS_NODE_ID,
+            packet.src,
+            packet.seq);
+
+      }
+      else {
+
+         dbg(ROUTING_CHANNEL,
+            "Node %d received unknown IP protocol %d\n",
+            TOS_NODE_ID,
+            packet.protocol);
+      }
+   }
+
+
    // This event is called when the radio receives a packet.
-   event void CommandHandler.ping(uint16_t destination, uint8_t *payload){
-      dbg(GENERAL_CHANNEL, "PING EVENT \n");
-      // Create a new packet to send.
-      makePack(&sendPackage,
+   // event void CommandHandler.ping(uint16_t destination, uint8_t *payload){
+   //    dbg(GENERAL_CHANNEL, "PING EVENT \n");
+   //    // Create a new packet to send.
+   //    makePack(&sendPackage,
+   //       TOS_NODE_ID,
+   //       destination,
+   //       0,
+   //       PROTOCOL_PING,
+   //       0,
+   //       payload,
+   //       PACKET_MAX_PAYLOAD_SIZE);
+   //    call Flooding.send(sendPackage);
+   // }
+
+   
+   // PROJECT 2 - PHASE 3
+   // Send a PING using IP routing instead of flooding.
+   event void CommandHandler.ping(
+      uint16_t destination,
+      uint8_t *payload
+   ) {
+      error_t result;
+
+      makePack(
+         &sendPackage,
          TOS_NODE_ID,
          destination,
-         0,
+         IP_DEFAULT_TTL,
          PROTOCOL_PING,
-         0,
+         pingSequence++,
          payload,
-         PACKET_MAX_PAYLOAD_SIZE);
-      call Flooding.send(sendPackage);
+         PACKET_MAX_PAYLOAD_SIZE
+      );
+
+      dbg(ROUTING_CHANNEL,
+         "Node %d starting routed PING to %d seq=%d\n",
+         TOS_NODE_ID,
+         destination,
+         sendPackage.seq);
+
+      // IP looks up the next hop in the DV routing table.
+      result = call IP.send(sendPackage);
+
+      if (result != SUCCESS) {
+         dbg(ROUTING_CHANNEL,
+            "Node %d could not send PING to %d\n",
+            TOS_NODE_ID,
+            destination);
+      }
    }
 
    event void CommandHandler.printNeighbors(){

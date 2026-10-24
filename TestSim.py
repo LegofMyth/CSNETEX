@@ -164,24 +164,65 @@ def main():
     # s.runTime(1);
 
     
+    
     s = TestSim()
 
-    s.loadTopo("multipacket.topo")
+    # FINAL PROJECT 2 REGRESSION TEST
+    s.loadTopo("phase3_line.topo")
     s.loadNoise("no_noise.txt")
     s.bootAll()
 
     s.addChannel(s.ROUTING_CHANNEL)
+    s.addChannel(s.FLOODING_CHANNEL)
 
-    # Give all 12 nodes time to converge.
-    s.runTime(100)
+    # TEST 1: Routing convergence
+    s.runTime(30)
 
-    print "=== NODE 1 ROUTING TABLE ==="
+    print "=== TEST 1: INITIAL ROUTING ==="
     s.routeDMP(1)
     s.runTime(1)
 
-    print "=== NODE 12 ROUTING TABLE ==="
-    s.routeDMP(12)
+    # TEST 2: Multi-hop PING and PINGREPLY
+    print "=== TEST 2: NORMAL PING ==="
+    s.ping(1, 4, "Final test ping")
+    s.runTime(10)
+
+    # TEST 3: Network partition
+    print "=== TEST 3: LINK FAILURE ==="
+    s.r.remove(2, 3)
+    s.r.remove(3, 2)
+
+    s.runTime(45)
+
+    s.routeDMP(1)
     s.runTime(1)
+
+    print "=== TEST 3: UNREACHABLE PING ==="
+    s.ping(1, 4, "Should be dropped")
+    s.runTime(10)
+
+    # TEST 4: Restore network
+    print "=== TEST 4: RESTORE LINK ==="
+    s.r.add(2, 3, -54.0)
+    s.r.add(3, 2, -54.0)
+
+    s.runTime(45)
+
+    s.routeDMP(1)
+    s.runTime(1)
+
+    print "=== TEST 4: RECOVERY PING ==="
+    s.ping(1, 4, "Recovered ping")
+    s.runTime(10)
+
+    # TEST 5: Reverse-direction ping
+    print "=== TEST 5: REVERSE PING ==="
+    s.ping(4, 1, "Reverse ping")
+    s.runTime(10)
+
+    print "=== FINAL TEST COMPLETE ==="
+
+
 
 if __name__ == '__main__':
 

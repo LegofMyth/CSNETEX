@@ -1,0 +1,193 @@
+#ANDES Lab - University of California, Merced
+#Author: UCM ANDES Lab
+#$Author: abeltran2 $
+#$LastChangedDate: 2014-08-31 16:06:26 -0700 (Sun, 31 Aug 2014) $
+#! /usr/bin/python
+import sys
+from TOSSIM import *
+from CommandMsg import *
+
+class TestSim:
+    moteids=[]
+    # COMMAND TYPES
+    CMD_PING = 0
+    CMD_NEIGHBOR_DUMP = 1
+    CMD_ROUTE_DUMP=3
+
+    # CHANNELS - see includes/channels.h
+    COMMAND_CHANNEL="command";
+    GENERAL_CHANNEL="general";
+
+    # Project 1
+    NEIGHBOR_CHANNEL="neighbor";
+    FLOODING_CHANNEL="flooding";
+
+    # Project 2
+    ROUTING_CHANNEL="routing";
+
+    # Project 3
+    TRANSPORT_CHANNEL="transport";
+
+    # Personal Debuggin Channels for some of the additional models implemented.
+    HASHMAP_CHANNEL="hashmap";
+
+    # Initialize Vars
+    numMote=0
+
+    def __init__(self):
+        self.t = Tossim([])
+        self.r = self.t.radio()
+
+        #Create a Command Packet
+        self.msg = CommandMsg()
+        self.pkt = self.t.newPacket()
+        self.pkt.setType(self.msg.get_amType())
+
+    # Load a topo file and use it.
+    def loadTopo(self, topoFile):
+        print 'Creating Topo!'
+        # Read topology file.
+        topoFile = 'topo/'+topoFile
+        f = open(topoFile, "r")
+        self.numMote = int(f.readline());
+        print 'Number of Motes', self.numMote
+        for line in f:
+            s = line.split()
+            if s:
+                print " ", s[0], " ", s[1], " ", s[2];
+                self.r.add(int(s[0]), int(s[1]), float(s[2]))
+                if not int(s[0]) in self.moteids:
+                    self.moteids=self.moteids+[int(s[0])]
+                if not int(s[1]) in self.moteids:
+                    self.moteids=self.moteids+[int(s[1])]
+
+    # Load a noise file and apply it.
+    def loadNoise(self, noiseFile):
+        if self.numMote == 0:
+            print "Create a topo first"
+            return;
+
+        # Get and Create a Noise Model
+        noiseFile = 'noise/'+noiseFile;
+        noise = open(noiseFile, "r")
+        for line in noise:
+            str1 = line.strip()
+            if str1:
+                val = int(str1)
+            for i in self.moteids:
+                self.t.getNode(i).addNoiseTraceReading(val)
+
+        for i in self.moteids:
+            print "Creating noise model for ",i;
+            self.t.getNode(i).createNoiseModel()
+
+    def bootNode(self, nodeID):
+        if self.numMote == 0:
+            print "Create a topo first"
+            return;
+        self.t.getNode(nodeID).bootAtTime(1333*nodeID);
+
+    def bootAll(self):
+        i=0;
+        for i in self.moteids:
+            self.bootNode(i);
+
+    def moteOff(self, nodeID):
+        self.t.getNode(nodeID).turnOff();
+
+    def moteOn(self, nodeID):
+        self.t.getNode(nodeID).turnOn();
+
+    def run(self, ticks):
+        for i in range(ticks):
+            self.t.runNextEvent()
+
+    # Rough run time. tickPerSecond does not work.
+    def runTime(self, amount):
+        self.run(amount*1000)
+
+    # Generic Command
+    def sendCMD(self, ID, dest, payloadStr):
+        self.msg.set_dest(dest);
+        self.msg.set_id(ID);
+        self.msg.setString_payload(payloadStr)
+
+        self.pkt.setData(self.msg.data)
+        self.pkt.setDestination(dest)
+        self.pkt.deliver(dest, self.t.time()+5)
+
+    def ping(self, source, dest, msg):
+        self.sendCMD(self.CMD_PING, source, "{0}{1}".format(chr(dest),msg));
+
+    def neighborDMP(self, destination):
+        self.sendCMD(self.CMD_NEIGHBOR_DUMP, destination, "neighbor command");
+
+    def routeDMP(self, destination):
+        self.sendCMD(self.CMD_ROUTE_DUMP, destination, "routing command");
+
+    def addChannel(self, channelName, out=sys.stdout):
+        print 'Adding Channel', channelName;
+        self.t.addChannel(channelName, out);
+
+def main():
+
+    
+    s = TestSim()
+
+    # PROJECT 2: LOSSY NETWORK RECOVERY TEST
+    s.loadTopo("phase4_lossy.topo")
+    s.loadNoise("lossy_noise.txt")
+    s.bootAll()
+
+    s.addChannel(s.ROUTING_CHANNEL)
+
+    # TEST 1: Initial convergence with noise
+    s.runTime(100)
+
+    print "=== TEST 1: INITIAL LOSSY ROUTING ==="
+    s.routeDMP(1)
+    s.runTime(1)
+
+    print "=== INITIAL LOSSY PINGS ==="
+    for i in range(3):
+        s.ping(1, 4, "Lossy")
+        s.runTime(20)
+
+    # TEST 2: Disconnect Nodes 2 and 3
+    print "=== TEST 2: REMOVE LINK 2-3 ==="
+
+    s.r.remove(2, 3)
+    s.r.remove(3, 2)
+
+    s.runTime(120)
+
+    print "=== ROUTE AFTER FAILURE ==="
+    s.routeDMP(1)
+    s.runTime(1)
+
+    print "=== UNREACHABLE PING ==="
+    s.ping(1, 4, "Down")
+    s.runTime(20)
+
+    # TEST 3: Restore the original link
+    print "=== TEST 3: RESTORE LINK 2-3 ==="
+
+    s.r.add(2, 3, -68.0)
+    s.r.add(3, 2, -68.0)
+
+    s.runTime(120)
+
+    print "=== ROUTE AFTER RECOVERY ==="
+    s.routeDMP(1)
+    s.runTime(1)
+
+    print "=== RECOVERY PINGS ==="
+    for i in range(3):
+        s.ping(1, 4, "Recovery")
+        s.runTime(20)
+
+    print "=== LOSSY NETWORK TEST COMPLETE ==="
+
+if __name__ == '__main__':
+
+    main()

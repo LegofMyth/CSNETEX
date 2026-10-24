@@ -45,4 +45,17 @@ implementation {
     
     // Give RouteP access to the SAME Neighbor Discovery module.
     RouteC.NDiscovery -> NDiscoveryC.NDiscovery;
+
+    
+    // PROJECT 2 - PHASE 3: IP Forwarding
+
+    // Create the IP forwarding component.
+    components IPC;
+
+    // Allow Node.nc to send and receive IP packets.
+    Node.IP -> IPC.IP;
+
+    // IP uses the SAME Distance Vector routing table.
+    IPC.Route -> RouteC.Route;
+
 }

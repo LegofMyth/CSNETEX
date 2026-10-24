@@ -37,8 +37,8 @@ implementation {
         // PART 2: DISTANCE VECTOR ROUTING
         // Expire learned routes that have not received
         // an update from their selected next hop.
-        ROUTE_EXPIRATION_MS = 180000,
-        ROUTE_WITHDRAWAL_MS = 240000UL,
+        ROUTE_EXPIRATION_MS = 180000, // need more time to find path
+        ROUTE_WITHDRAWAL_MS = 240000UL, 
         NO_NEXT_HOP = 0xFFFF
     };
 
@@ -452,7 +452,6 @@ implementation {
         result = call DVSender.send(advertisement, neighborID);
 
         if (result == SUCCESS) {
-
             dbg(ROUTING_CHANNEL,
                 "Node %d sending DV to %d with %d entries\n",
                 TOS_NODE_ID,

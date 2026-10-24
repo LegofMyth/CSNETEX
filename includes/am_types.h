@@ -7,6 +7,7 @@
 enum{
     AM_FLOODING=10,
     // Project 2: One-hop Distance Vector advertisements.
-    AM_DV = 11
+    AM_DV = 11,
+    AM_IP = 12
 };
 #endif
