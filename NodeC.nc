@@ -58,4 +58,13 @@ implementation {
     // IP uses the SAME Distance Vector routing table.
     IPC.Route -> RouteC.Route;
 
+    // Project 3: Reliable transport.
+    components TransportC;
+    
+    // Let Node access transport operations.
+    Node.Transport -> TransportC.Transport;
+    
+    // Transport uses the existing IP layer.
+    TransportC.IP -> IPC.IP;
+
 }

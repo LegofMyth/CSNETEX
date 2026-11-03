@@ -13,6 +13,9 @@ class TestSim:
     CMD_PING = 0
     CMD_NEIGHBOR_DUMP = 1
     CMD_ROUTE_DUMP=3
+    # Project 3 transport test commands.
+    CMD_TEST_CLIENT = 4
+    CMD_TEST_SERVER = 5
 
     # CHANNELS - see includes/channels.h
     COMMAND_CHANNEL="command";
@@ -124,6 +127,39 @@ class TestSim:
 
     def routeDMP(self, destination):
         self.sendCMD(self.CMD_ROUTE_DUMP, destination, "routing command");
+    
+    # project 3 transport test commands.
+    def cmdTestServer(self, serverAddress, listenPort):
+        # Start listening on the specified server node.
+        payload = chr(listenPort)
+
+        self.sendCMD(
+            self.CMD_TEST_SERVER,
+            serverAddress,
+            payload
+        )
+
+    def cmdTestClient(self, clientAddress, serverAddress,
+                      srcPort, destPort, transferBytes):
+
+        # Encode the server address using two bytes.
+        payload = chr((serverAddress >> 8) & 0xFF)
+        payload += chr(serverAddress & 0xFF)
+
+        # Add the source and destination ports.
+        payload += chr(srcPort)
+        payload += chr(destPort)
+
+        # Encode the requested transfer length.
+        payload += chr((transferBytes >> 8) & 0xFF)
+        payload += chr(transferBytes & 0xFF)
+
+        # Send the connection command to the client node.
+        self.sendCMD(
+            self.CMD_TEST_CLIENT,
+            clientAddress,
+            payload
+        )
 
     def addChannel(self, channelName, out=sys.stdout):
         print 'Adding Channel', channelName;

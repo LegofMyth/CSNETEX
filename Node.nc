@@ -12,6 +12,7 @@
 #include "includes/CommandMsg.h"
 #include "includes/sendInfo.h"
 #include "includes/channels.h"
+#include "includes/socket.h"
 
 module Node{
    uses interface Boot;
@@ -32,6 +33,9 @@ module Node{
 
    // Project 2: Network-layer forwarding.
    uses interface IP;
+
+   // Project 3: Reliable transport.
+   uses interface Transport;
 }
 
 implementation{
@@ -150,14 +154,15 @@ implementation{
             TOS_NODE_ID,
             packet.src,
             packet.seq);
-
+      }
+      else if (packet.protocol == PROTOCOL_TCP) {
+         // TransportP also receives this packet through IPC.IP.
       }
       else {
-
-         dbg(ROUTING_CHANNEL,
-            "Node %d received unknown IP protocol %d\n",
-            TOS_NODE_ID,
-            packet.protocol);
+          dbg(ROUTING_CHANNEL,
+              "Node %d received unknown IP protocol %d\n",
+              TOS_NODE_ID,
+              packet.protocol);
       }
    }
 
@@ -226,9 +231,93 @@ implementation{
 
    event void CommandHandler.printDistanceVector(){}
 
-   event void CommandHandler.setTestServer(){}
+   // event void CommandHandler.setTestServer(){}
+   // event void CommandHandler.setTestClient(){}
 
-   event void CommandHandler.setTestClient(){}
+   event void CommandHandler.setTestServer(uint8_t listenPort) {
+      socket_t fd;
+      socket_addr_t local;
+
+      // Allocate a socket for the listener.
+      fd = call Transport.socket();
+
+      if (fd == NULL_SOCKET) {
+         dbg(GENERAL_CHANNEL, "Node %d: no free server socket\n",
+             TOS_NODE_ID);
+         return;
+      }
+
+      // Bind the server to its address and port.
+      local.addr = TOS_NODE_ID;
+      local.port = listenPort;
+
+      if (call Transport.bind(fd, &local) != SUCCESS) {
+         call Transport.release(fd);
+         return;
+      }
+
+      // Keep listening for incoming SYN packets.
+      if (call Transport.listen(fd) != SUCCESS) {
+         call Transport.release(fd);
+         return;
+      }
+
+      dbg(GENERAL_CHANNEL,
+          "Node %d SERVER LISTENING port=%d socket=%d\n",
+          TOS_NODE_ID, listenPort, fd);
+   }
+
+   event void CommandHandler.setTestClient(
+      uint16_t serverAddress,
+      uint8_t srcPort,
+      uint8_t destPort,
+      uint16_t transferBytes
+   ) {
+      socket_t fd;
+      socket_addr_t local;
+      socket_addr_t remote;
+
+      // Allocate an independent client socket.
+      fd = call Transport.socket();
+
+      if (fd == NULL_SOCKET) {
+         dbg(GENERAL_CHANNEL, "Node %d: no free client socket\n",
+             TOS_NODE_ID);
+         return;
+      }
+
+      // Identify the client's local endpoint.
+      local.addr = TOS_NODE_ID;
+      local.port = srcPort;
+
+      // Identify the server's endpoint.
+      remote.addr = serverAddress;
+      remote.port = destPort;
+
+      if (call Transport.bind(fd, &local) != SUCCESS) {
+         call Transport.release(fd);
+         return;
+      }
+
+      dbg(GENERAL_CHANNEL,
+          "Node %d CLIENT connecting to %d:%d bytes=%d\n",
+          TOS_NODE_ID, serverAddress, destPort, transferBytes);
+
+      // Start the three-way handshake through IP.
+      if (call Transport.connect(fd, &remote) != SUCCESS) {
+         dbg(GENERAL_CHANNEL,
+             "Node %d failed to start connection\n",
+             TOS_NODE_ID);
+
+         call Transport.release(fd);
+         return;
+      }
+
+      // Data generation begins in Phase 3.
+      dbg(GENERAL_CHANNEL,
+          "Node %d client SYN initiated socket=%d\n",
+          TOS_NODE_ID, fd);
+   }
 
    event void CommandHandler.setAppServer(){}
 

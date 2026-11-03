@@ -5,7 +5,6 @@
  *
  */
 
-
 #include "../../includes/CommandMsg.h"
 #include "../../includes/command.h"
 #include "../../includes/channels.h"
@@ -68,14 +67,33 @@ implementation{
                 signal CommandHandler.printRouteTable();
                 break;
 
+            // case CMD_TEST_CLIENT:
+            //     dbg(COMMAND_CHANNEL, "Command Type: Client\n");
+            //     signal CommandHandler.setTestClient();
+            //     break;
+
+            // case CMD_TEST_SERVER:
+            //     dbg(COMMAND_CHANNEL, "Command Type: Client\n");
+            //     signal CommandHandler.setTestServer();
+            //     break;
+
             case CMD_TEST_CLIENT:
-                dbg(COMMAND_CHANNEL, "Command Type: Client\n");
-                signal CommandHandler.setTestClient();
+                dbg(COMMAND_CHANNEL, "Command Type: Test Client\n");
+
+                // Decode server address and transfer size.
+                signal CommandHandler.setTestClient(
+                    ((uint16_t)buff[0] << 8) | buff[1],
+                    buff[2],
+                    buff[3],
+                    ((uint16_t)buff[4] << 8) | buff[5]
+                );
                 break;
 
             case CMD_TEST_SERVER:
-                dbg(COMMAND_CHANNEL, "Command Type: Client\n");
-                signal CommandHandler.setTestServer();
+                dbg(COMMAND_CHANNEL, "Command Type: Test Server\n");
+
+                // Read the listening port.
+                signal CommandHandler.setTestServer(buff[0]);
                 break;
 
             default:
