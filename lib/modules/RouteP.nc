@@ -38,7 +38,7 @@ implementation {
         // Expire learned routes that have not received
         // an update from their selected next hop.
         ROUTE_EXPIRATION_MS = 180000, // need more time to find path
-        ROUTE_WITHDRAWAL_MS = 240000UL, 
+        ROUTE_WITHDRAWAL_MS = 240000UL, // need more time to withdraw routes
         NO_NEXT_HOP = 0xFFFF
     };
 
@@ -48,8 +48,8 @@ implementation {
         uint16_t nextHop;
         uint8_t cost;
 
-        bool valid;
-        bool direct;
+        bool valid; // whether the route can currently be used
+        bool direct; // whether the destination is directly connected
 
         // Time when this route was last refreshed.
         uint32_t lastUpdatedMs;
@@ -94,11 +94,7 @@ implementation {
 
 
     // Check whether a node appears in the current neighbor list.
-    bool inNeighborList(
-        uint16_t nodeID,
-        uint16_t* neighbors,
-        uint8_t count
-    ) {
+    bool inNeighborList( uint16_t nodeID, uint16_t* neighbors, uint8_t count) {
         uint8_t i;
 
         for (i = 0; i < count; i++) {
@@ -129,7 +125,7 @@ implementation {
         neighborCount = call NDiscovery.getNeighbors(
             neighbors,
             ROUTE_MAX_NEIGHBORS
-        );
+        ); // Get the list of current neighbors from the Neighbor Discovery module.
 
         now = call RouteTimer.getNow();
 
@@ -196,7 +192,7 @@ implementation {
             if (neighborID == TOS_NODE_ID) {
                 continue;
             }
-
+            // checks whether that neighbor already has an entry
             routeIndex = findRoute(neighborID);
 
             if (routeIndex >= 0) {
@@ -211,7 +207,7 @@ implementation {
                         TOS_NODE_ID,
                         neighborID);
                 }
-
+                // if the route already exists, it refreshes it with the current information
                 routingTable[routeIndex].nextHop = neighborID;
                 routingTable[routeIndex].cost = 1;
                 routingTable[routeIndex].valid = TRUE;
@@ -418,6 +414,7 @@ implementation {
             // Split horizon with poison reverse:
             // Never recommend a neighbor's own route
             // back to that same neighbor.
+            // infinite cost is advertised instead.
             else if (routingTable[routePos].valid &&
                      routingTable[routePos].nextHop == neighborID) {
 
@@ -693,7 +690,7 @@ implementation {
 
                 return;
             }
-
+            //Bellman-Ford
             // Install a better route or restore an
             // unreachable destination.
             if (candidateCost < ROUTE_INFINITY &&
@@ -716,7 +713,7 @@ implementation {
 
             return;
         }
-
+        //Bellman-Ford
         // Destination is new.
         // Do not install unreachable destinations.
         if (candidateCost >= ROUTE_INFINITY) {
