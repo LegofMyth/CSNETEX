@@ -1,0 +1,1555 @@
+=== PROJECT 3: HANDSHAKE TEST ===
+Creating Topo!
+Number of Motes 4
+  1   2   -54.0
+  2   1   -54.0
+  2   3   -54.0
+  3   2   -54.0
+  3   4   -54.0
+  4   3   -54.0
+Creating noise model for  1
+Creating noise model for  2
+Creating noise model for  3
+Creating noise model for  4
+Adding Channel general
+Adding Channel routing
+Adding Channel command
+=== WAIT FOR ROUTING ===
+0:0:0.000000143 DEBUG (1): Node 1 initialized routing table
+0:0:0.000000276 DEBUG (2): Node 2 initialized routing table
+0:0:0.000000409 DEBUG (3): Node 3 initialized routing table
+0:0:0.000000543 DEBUG (4): Node 4 initialized routing table
+0:0:1.953125143 DEBUG (1): Node 1 added direct route to 2 cost=1
+0:0:1.953125143 DEBUG (1): Node 1 sending DV to 2 with 2 entries
+0:0:1.953125276 DEBUG (2): Node 2 added direct route to 3 cost=1
+0:0:1.953125276 DEBUG (2): Node 2 added direct route to 1 cost=1
+0:0:1.953125276 DEBUG (2): Node 2 sending DV to 3 with 3 entries
+0:0:1.953125409 DEBUG (3): Node 3 added direct route to 4 cost=1
+0:0:1.953125409 DEBUG (3): Node 3 added direct route to 2 cost=1
+0:0:1.953125409 DEBUG (3): Node 3 sending DV to 4 with 3 entries
+0:0:1.953125543 DEBUG (4): Node 4 added direct route to 3 cost=1
+0:0:1.953125543 DEBUG (4): Node 4 sending DV to 3 with 2 entries
+0:0:2.002365356 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:2.002365356 DEBUG (3): Node 3 learned route to 1 via 2 cost=2
+0:0:2.116135006 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:2.116135006 DEBUG (4): Node 4 learned route to 2 via 3 cost=2
+0:0:2.185943697 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:2.226379903 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:2.929687643 DEBUG (1): Node 1 sending DV to 2 with 2 entries
+0:0:2.929687776 DEBUG (2): Node 2 sending DV to 1 with 3 entries
+0:0:2.929687909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:2.929688043 DEBUG (4): Node 4 sending DV to 3 with 3 entries
+0:0:2.957519619 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:2.965195108 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:2.965195108 DEBUG (2): Node 2 learned route to 4 via 3 cost=2
+0:0:3.109283688 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:3.109283688 DEBUG (1): Node 1 learned route to 3 via 2 cost=2
+0:0:3.128540531 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:3.906250143 DEBUG (1): Node 1 sending DV to 2 with 3 entries
+0:0:3.906250276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:3.906250409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:3.906250543 DEBUG (4): Node 4 sending DV to 3 with 3 entries
+0:0:4.047806021 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:4.188522718 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:4.188522718 DEBUG (4): Node 4 learned route to 1 via 3 cost=3
+0:0:4.193771496 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:4.198288471 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:4.882812643 DEBUG (1): Node 1 sending DV to 2 with 3 entries
+0:0:4.882812776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:4.882812909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:4.882813043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:5.006912750 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:5.041839835 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:5.041839835 DEBUG (1): Node 1 learned route to 4 via 2 cost=3
+0:0:5.054092507 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:5.086471963 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:5.859375143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:5.859375276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:5.859375409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:5.859375543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:5.881942850 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:5.944382099 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:5.990372199 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:6.076767216 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:6.835937643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:6.835937776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:6.835937909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:6.835938043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:6.841476839 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:6.914810712 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:6.971939337 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:6.992874243 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:7.812500143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:7.812500276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:7.812500409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:7.812500543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:7.842560334 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:7.993423735 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:8.031784156 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:8.110260367 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:8.789062643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:8.789062776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:8.789062909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:8.789063043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:8.818115632 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:8.821716813 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:8.900772344 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:8.951919687 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:9.765625143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:9.765625276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:9.765625409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:9.765625543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:9.798965677 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:9.942962756 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:9.963364152 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:9.980331796 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:10.742187643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:10.742187776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:10.742187909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:10.742188043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:10.803360489 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:10.809448478 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:10.845047114 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:10.865616199 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:11.718750143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:11.718750276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:11.718750409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:11.718750543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:11.758865897 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:11.850067498 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:11.975097917 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:12.695312643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:12.695312776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:12.695312909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:12.695313043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:12.856262437 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:12.913330195 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:12.956818130 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:12.997436884 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:13.671875143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:13.671875276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:13.671875409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:13.671875543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:13.689606225 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:13.777465944 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:13.881470103 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:13.916076895 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:14.648437643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:14.648437776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:14.648437909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:14.648438043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:14.743423724 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:14.753067401 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:14.766479629 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:14.893295808 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:15.625000143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:15.625000276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:15.625000409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:15.625000543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:15.681366064 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:15.725265884 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:15.766632349 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:15.845779954 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:16.601562643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:16.601562776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:16.601562909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:16.601563043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:16.645645682 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:16.652984850 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:16.706039547 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:16.843079014 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:17.578125143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:17.578125276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:17.578125409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:17.578125543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:17.615966894 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:17.624099954 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:17.684204639 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:17.700851833 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:18.554687643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:18.554687776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:18.554687909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:18.554688043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:18.593200944 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:18.784241258 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:18.807739665 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:18.835907078 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:19.531250143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:19.531250276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:19.531250409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:19.531250543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:19.717834991 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:19.753937036 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:19.789947878 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:19.807190068 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:20.507812643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:20.507812776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:20.507812909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:20.507813043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:20.512085499 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:20.568024063 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:20.611877528 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:20.693924176 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:21.484375143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:21.484375276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:21.484375409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:21.484375543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:21.607879755 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:21.644485703 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:21.650925209 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:21.727188481 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:22.460937643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:22.460937776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:22.460937909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:22.460938043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:22.571807954 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:22.624161145 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:22.752838370 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:22.754745997 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:23.437500143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:23.437500276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:23.437500409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:23.437500543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:23.539596795 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:23.599044893 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:23.646942643 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:23.732666417 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:24.414062643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:24.414062776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:24.414062909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:24.414063043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:24.420929346 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:24.484222549 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:24.544128692 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:24.644379170 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:25.390625143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:25.390625276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:25.390625409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:25.390625543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:25.483017199 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:25.544403164 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:25.557587166 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:25.685776124 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:26.367187643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:26.367187776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:26.367187909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:26.367188043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:26.394012956 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:26.398300262 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:26.414917378 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:26.531433368 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:27.343750143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:27.343750276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:27.343750409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:27.343750543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:27.462188809 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:27.497436796 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:27.570145011 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:27.609100873 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:28.320312643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:28.320312776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:28.320312909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:28.320313043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:28.481109711 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:28.526855967 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:28.564895862 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:28.604828258 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:29.296875143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:29.296875276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:29.296875409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:29.296875543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:29.329452742 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:29.340011970 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:29.507568885 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:29.546875113 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:30.273437643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:30.273437776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:30.273437909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:30.273438043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:30.373260749 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:30.418076091 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:30.496048353 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:30.538498013 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:31.250000143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:31.250000276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:31.250000409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:31.250000543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:31.278168216 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:31.304153570 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:31.354950345 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:31.530105838 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:32.226562643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:32.226562776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:32.226562909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:32.226563043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:32.366836924 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:32.413818630 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:32.510025153 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:32.513062040 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:33.203125143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:33.203125276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:33.203125409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:33.203125543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:33.215790336 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:33.256286760 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:33.392242825 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:33.472198718 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:34.179687643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:34.179687776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:34.179687909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:34.179688043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:34.318649519 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:34.325302503 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:34.429993175 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:34.463211154 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:35.156250143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:35.156250276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:35.156250409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:35.156250543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:35.329376321 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:35.365479016 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:35.412308013 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:35.422653568 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:36.132812643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:36.132812776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:36.132812909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:36.132813043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:36.277755859 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:36.313492062 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:36.366409831 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:36.418503190 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:37.109375143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:37.109375276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:37.109375409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:37.109375543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:37.173508211 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:37.217987422 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:37.232498276 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:37.317367783 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:38.085937643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:38.085937776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:38.085937909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:38.085938043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:38.186340789 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:38.214172492 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:38.313781960 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:38.373260899 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:39.062500143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:39.062500276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:39.062500409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:39.062500543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:39.218826534 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:39.318039449 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:39.343338389 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:39.352661274 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:40.039062643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:40.039062776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:40.039062909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:40.039063043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:40.053344864 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:40.095001755 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:40.152374630 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:40.183685577 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:41.015625143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:41.015625276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:41.015625409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:41.015625543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:41.089416636 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:41.217560212 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:41.249893708 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:41.273529316 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:41.992187643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:41.992187776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:41.992187909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:41.992188043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:42.027008311 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:42.217056658 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:42.244812521 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:42.254089473 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:42.968750143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:42.968750276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:42.968750409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:42.968750543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:43.114425765 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:43.117142109 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:43.142746489 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:43.191498071 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:43.945312643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:43.945312776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:43.945312909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:43.945313043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:43.977249371 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:44.075806196 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:44.180374260 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:44.210709022 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:44.921875143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:44.921875276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:44.921875409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:44.921875543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:45.056793453 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:45.084030508 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:45.139206071 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:45.215775078 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:45.898437643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:45.898437776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:45.898437909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:45.898438043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:45.944336028 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:45.947189856 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:45.958542264 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:46.164352639 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:46.875000143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:46.875000276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:46.875000409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:46.875000543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:46.892685060 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:46.902893304 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:47.008865724 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:47.060165898 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:47.851562643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:47.851562776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:47.851562909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:47.851563043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:47.975189707 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:48.006531149 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:48.017913958 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:48.086746452 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:48.828125143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:48.828125276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:48.828125409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:48.828125543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:48.860535157 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:49.087021142 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:49.109863658 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:49.117691156 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:49.804687643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:49.804687776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:49.804687909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:49.804688043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:49.873443847 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:49.893463509 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:49.952927167 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:50.043121473 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:50.781250143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:50.781250276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:50.781250409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:50.781250543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:50.842483624 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:50.994965136 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:51.004486449 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:51.015884650 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:51.757812643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:51.757812776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:51.757812909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:51.757813043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:51.958588023 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:51.983719406 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:51.985778936 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:52.003280878 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:52.734375143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:52.734375276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:52.734375409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:52.734375543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:52.781387853 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:52.845306634 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:52.940536884 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:53.017913952 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:53.710937643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:53.710937776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:53.710937909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:53.710938043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:53.774826589 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:53.811874611 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:53.846390135 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:53.923294183 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:54.687500143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:54.687500276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:54.687500409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:54.687500543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:54.699051029 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:54.781296317 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:54.790619151 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:54.866882711 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:55.664062643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:55.664062776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:55.664062909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:55.664063043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:55.682083669 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:55.771820457 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:55.819778692 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:55.929641837 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:56.640625143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:56.640625276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:56.640625409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:56.640625543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:56.650024685 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:56.662933869 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:56.726089837 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:56.747222995 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:57.617187643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:57.617187776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:57.617187909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:57.617188043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:57.754943989 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:57.772979940 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:57.779861971 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:57.795517361 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:58.593750143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:58.593750276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:0:58.593750409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:0:58.593750543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:58.663330451 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:0:58.723404028 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:58.749740865 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:0:58.883041916 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:0:59.570312643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:0:59.570312776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:0:59.570312909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:0:59.570313043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:0:59.632614505 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:0:59.684631483 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:0:59.739670066 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:0:59.815262332 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:0.546875143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:0.546875276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:0.546875409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:0.546875543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:0.692856339 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:0.725586212 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:0.736587630 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:0.829101953 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:1.523437643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:1.523437776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:1.523437909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:1.523438043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:1.589782956 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:1.662659062 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:1.754043697 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:1.816544091 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:2.500000143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:2.500000276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:2.500000409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:2.500000543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:2.539993782 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:2.611099380 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:2.633606321 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:2.662338530 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:3.476562643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:3.476562776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:3.476562909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:3.476563043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:3.537750515 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:3.590668216 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:3.662887971 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:3.754226790 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:4.453125143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:4.453125276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:4.453125409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:4.453125543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:4.512512298 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:4.542908095 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:4.571793101 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:4.576156857 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:5.429687643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:5.429687776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:5.429687909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:5.429688043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:5.478912719 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:5.489365113 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:5.515762569 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:5.632522681 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:6.406250143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:6.406250276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:6.406250409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:6.406250543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:6.487472623 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:6.554352182 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:6.586029576 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:6.626449817 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:7.382812643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:7.382812776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:7.382812909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:7.382813043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:7.417129907 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:7.423980853 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:7.469497917 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:7.640274546 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:8.359375143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:8.359375276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:8.359375409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:8.359375543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:8.366226587 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:8.436432109 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:8.486770746 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:8.547684207 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:9.335937643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:9.335937776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:9.335937909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:9.335938043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:9.437302127 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:9.497024893 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:9.527115093 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:9.534668090 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:10.312500143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:10.312500276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:10.312500409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:10.312500543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:10.403412227 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:10.450500738 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:10.532349128 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:10.599121221 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:11.289062643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:11.289062776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:11.289062909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:11.289063043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:11.314957158 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:11.334411760 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:11.408828995 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:11.506897346 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:12.265625143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:12.265625276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:12.265625409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:12.265625543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:12.369888687 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:12.439941499 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:12.441986350 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:12.466385414 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:13.242187643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:13.242187776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:13.242187909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:13.242188043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:13.358414226 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:13.381759913 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:13.490799326 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:13.514099249 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:14.218750143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:14.218750276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:14.218750409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:14.218750543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:14.285095345 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:14.354492417 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:14.422668965 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:14.466995606 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:15.195312643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:15.195312776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:15.195312909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:15.195313043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:15.252670408 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:15.338165789 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:15.369751208 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:15.444885636 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:16.171875143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:16.171875276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:16.171875409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:16.171875543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:16.204910659 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:16.253387961 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:16.318969992 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:16.325119121 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:17.148437643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:17.148437776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:17.148437909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:17.148438043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:17.158707036 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:17.181045632 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:17.374588534 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:17.409057876 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:18.125000143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:18.125000276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:18.125000409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:18.125000543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:18.150558978 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:18.211822751 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:18.341476572 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:18.401932116 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:19.101562643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:19.101562776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:19.101562909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:19.101563043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:19.174072777 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:19.189651856 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:19.234603976 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:19.314163450 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:20.078125143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:20.078125276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:20.078125409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:20.078125543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:20.136764645 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:20.223266983 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:20.244629405 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:20.277527078 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:21.054687643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:21.054687776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:21.054687909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:21.054688043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:21.218093966 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:21.222809378 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:21.248627108 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:21.300903589 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:22.031250143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:22.031250276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:22.031250409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:22.031250543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:22.036544933 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:22.129272966 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:22.141266129 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:22.187027366 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:23.007812643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:23.007812776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:23.007812909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:23.007813043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:23.111648804 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:23.148560071 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:23.268234623 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:23.276336783 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:23.984375143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:23.984375276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:23.984375409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:23.984375543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:24.108124033 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:24.163452514 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:24.202454113 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:24.229232880 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:24.960937643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:24.960937776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:24.960937909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:24.960938043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:24.974289177 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:25.052399208 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:25.091537601 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:25.213226713 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:25.937500143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:25.937500276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:25.937500409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:25.937500543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:26.027878034 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:26.158737582 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:26.202438477 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:26.203079731 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:26.914062643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:26.914062776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:26.914062909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:26.914063043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:26.958435302 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:27.047562177 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:27.082656958 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:27.196594610 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:27.890625143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:27.890625276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:27.890625409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:27.890625543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:27.931732707 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:27.956344699 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:28.022171413 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:28.075485457 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:28.867187643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:28.867187776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:28.867187909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:28.867188043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:28.964157420 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:29.023712281 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:29.088821680 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:29.126602676 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:29.843750143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:29.843750276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:29.843750409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:29.843750543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:30.018234518 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:30.021133555 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:30.095932513 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:30.109375357 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:30.820312643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:30.820312776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:30.820312909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:30.820313043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:30.853439427 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:30.860748512 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:30.874023840 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:30.888687635 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:31.796875143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:31.796875276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:31.796875409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:31.796875543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:31.821319693 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:31.901978037 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:31.961044696 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:31.965622173 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:32.773437643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:32.773437776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:32.773437909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:32.773438043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:32.820709762 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:32.853989024 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:32.950683860 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:33.068191631 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:33.750000143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:33.750000276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:33.750000409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:33.750000543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:33.780655313 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:33.890899926 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:34.002227883 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:34.031189472 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:34.726562643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:34.726562776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:34.726562909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:34.726563043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:34.746399043 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:34.822052371 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:34.893768811 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:34.968445055 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:35.703125143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:35.703125276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:35.703125409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:35.703125543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:35.726730708 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:35.804871100 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:35.847335953 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:35.926559701 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:36.679687643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:36.679687776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:36.679687909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:36.679688043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:36.801788443 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:36.845474774 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:36.925354236 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:36.943497077 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:37.656250143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:37.656250276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:37.656250409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:37.656250543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:37.670685073 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:37.762558480 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:37.801071528 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:37.920593354 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:38.632812643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:38.632812776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:38.632812909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:38.632813043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:38.689331551 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:38.824875143 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:38.877914803 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:38.897430527 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:39.609375143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:39.609375276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:39.609375409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:39.609375543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:39.665023900 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:39.753784421 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:39.830063234 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:39.882721478 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:40.585937643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:40.585937776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:40.585937909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:40.585938043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:40.635132208 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:40.828461227 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:40.840179583 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:40.842483763 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:41.562500143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:41.562500276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:41.562500409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:41.562500543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:41.806671233 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:41.852997226 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:42.539062643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:42.539062776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:42.539062909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:42.539063043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:42.647232570 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:42.733505617 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:42.748672728 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:42.804428192 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:43.515625143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:43.515625276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:43.515625409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:43.515625543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:43.552215824 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:43.589417014 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:43.683609099 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:43.687622466 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:44.492187643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:44.492187776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:44.492187909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:44.492188043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:44.528732538 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:44.671020609 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:44.689056756 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:44.769653810 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:45.468750143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:45.468750276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:45.468750409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:45.468750543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:45.637314080 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:45.661453613 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:45.745743336 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:46.445312643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:46.445312776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:46.445312909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:46.445313043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:46.459579606 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:46.549561084 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:46.731277696 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:46.733414076 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:47.421875143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:47.421875276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:47.421875409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:47.421875543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:47.460327636 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:47.580017336 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:47.654022587 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:47.675003158 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:48.398437643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:48.398437776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:48.398437909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:48.398438043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:48.430649206 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:48.447448981 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:48.572219950 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:48.684692889 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:49.375000143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:49.375000276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:49.375000409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:49.375000543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:49.396789812 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:49.453415034 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:49.537933886 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:49.596863200 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:50.351562643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:50.351562776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:50.351562909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:50.351563043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:50.397369620 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:50.491364066 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:50.493408593 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:50.531677339 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:51.328125143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:51.328125276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:51.328125409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:51.328125543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:51.407150359 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:51.408874777 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:51.510055903 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:51.624176549 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:52.304687643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:52.304687776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:52.304687909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:52.304688043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:52.315704468 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:52.467896020 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:52.492477772 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:52.543716684 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:53.281250143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:53.281250276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:53.281250409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:53.281250543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:53.297409162 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:53.298065697 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:53.314667138 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:53.418258940 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:54.257812643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:54.257812776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:54.257812909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:54.257813043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:54.365570452 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:54.371185577 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:54.532593273 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:54.533737270 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:55.234375143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:55.234375276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:55.234375409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:55.234375543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:55.249618634 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:55.337250029 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:55.354919938 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:55.473755239 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:56.210937643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:56.210937776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:56.210937909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:56.210938043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:56.375518920 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:56.427017729 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:56.460556423 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:56.500732670 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:57.187500143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:57.187500276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:57.187500409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:57.187500543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:57.308823155 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:57.310928612 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:57.313049449 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:57.450928098 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:1:58.164062643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:58.164062776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:1:58.164062909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:1:58.164063043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:58.284653098 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:1:58.365432845 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:58.404068524 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:58.410614263 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:1:59.140625143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:1:59.140625276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:1:59.140625409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:1:59.140625543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:1:59.160431408 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:1:59.205932725 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:1:59.251709226 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:1:59.267670085 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:0.117187643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:0.117187776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:0.117187909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:0.117188043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:0.227478529 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:0.308990606 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:0.328781498 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:0.388733139 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:1.093750143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:1.093750276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:1.093750409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:1.093750543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:1.119659911 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:1.133102673 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:1.135345546 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:1.149658570 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:2.070312643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:2.070312776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:2.070312909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:2.070313043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:2.130462785 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:2.138778932 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:2.277695213 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:2.300308598 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:3.046875143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:3.046875276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:3.046875409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:3.046875543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:3.075073750 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:3.079605241 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:3.174972774 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+=== CHECK NODE 1 ROUTING ===
+0:2:3.174972784 DEBUG (1): A Command has been Issued.
+0:2:3.174972784 DEBUG (1): Command Type: Route Table Dump
+0:2:3.174972784 DEBUG (1): Node 1 Routing Table:
+0:2:3.174972784 DEBUG (1): Dest  NextHop  Cost  State
+0:2:3.174972784 DEBUG (1): 1     1        0     VALID
+0:2:3.174972784 DEBUG (1): 2     2        1     VALID
+0:2:3.174972784 DEBUG (1): 3     2        2     VALID
+0:2:3.174972784 DEBUG (1): 4     2        3     VALID
+0:2:3.174972784 DEBUG (1): --------------------------------------
+0:2:3.215301868 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:4.023437643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:4.023437776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:4.023437909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:4.023438043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:4.038696815 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:4.105957158 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:4.210525883 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:4.215301774 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:5.000000143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:5.000000276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:5.000000409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:5.000000543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:5.016861068 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:5.042190785 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:5.245102459 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:5.277222060 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:5.976562643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:5.976562776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:5.976562909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:5.976563043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:5.986206296 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:6.182785569 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:6.250106912 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:6.260406898 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:6.953125143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:6.953125276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:6.953125409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:6.953125543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:6.986038595 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:7.047241716 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:7.082153560 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:7.131271496 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+=== START SERVER ===
+0:2:7.131439372 DEBUG (4): A Command has been Issued.
+0:2:7.131439372 DEBUG (4): Command Type: Test Server
+0:2:7.131439372 DEBUG (4): Node 4 SERVER LISTENING port=20 socket=0
+0:2:7.929687643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:7.929687776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:7.929687909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:7.929688043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:7.991394583 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:8.155075304 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:8.165329079 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:8.221222317 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:8.906250143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:8.906250276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:8.906250409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:8.906250543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:8.957214867 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:8.997894557 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:9.056228753 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:9.121780760 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:9.882812643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:9.882812776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:9.882812909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:9.882813043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:9.908188269 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:9.971145862 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:9.995605562 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:10.056519091 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:10.859375143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:10.859375276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:10.859375409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:10.859375543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:10.906921907 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:10.942596553 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:11.001175322 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:11.147201769 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:11.835937643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:11.835937776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:11.835937909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:11.835938043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:11.870697531 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:11.932495486 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:12.074249542 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:12.117431729 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:12.812500143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:12.812500276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:12.812500409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:12.812500543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:13.009201416 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:13.011505647 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:13.020324815 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:13.111450435 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:13.789062643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:13.789062776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:13.789062909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:13.789063043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:13.961609245 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:13.999130784 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:14.032516614 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:14.078903429 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:14.765625143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:14.765625276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:14.765625409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:14.765625543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:14.776108169 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:14.856369115 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:14.874206817 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:15.060822033 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+=== START CLIENT ===
+=== WAIT FOR HANDSHAKE ===
+0:2:15.179688043 DEBUG (1): A Command has been Issued.
+0:2:15.179688043 DEBUG (1): Command Type: Test Client
+0:2:15.179688043 DEBUG (1): Node 1 CLIENT connecting to 4:20 bytes=25
+0:2:15.179688043 DEBUG (1): Routing Packet - src: 1, dest: 4, seq: 0, next hop: 2, cost: 3
+0:2:15.179688043 DEBUG (1): Node 1 sent SYN to 4 port 20
+0:2:15.179688043 DEBUG (1): Node 1 client SYN initiated socket=0
+0:2:15.413681128 DEBUG (2): Routing Packet - src: 1, dest: 4, seq: 0, next hop: 3, cost: 2
+0:2:15.515060697 DEBUG (3): Routing Packet - src: 1, dest: 4, seq: 0, next hop: 4, cost: 1
+0:2:15.596771614 DEBUG (4): Node 4 received IP packet from 1 seq=0
+0:2:15.596771614 DEBUG (4): Node 4 received SYN from 1 port 10, socket 1
+0:2:15.596771614 DEBUG (4): Node 4 sending SYN-ACK to 1 port 10
+0:2:15.596771614 DEBUG (4): Routing Packet - src: 4, dest: 1, seq: 0, next hop: 3, cost: 3
+0:2:15.742187643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:15.742187776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:15.742187909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:15.742188043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:15.799850994 DEBUG (3): Routing Packet - src: 4, dest: 1, seq: 0, next hop: 2, cost: 2
+0:2:15.821319843 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:15.893631355 DEBUG (2): Routing Packet - src: 4, dest: 1, seq: 0, next hop: 1, cost: 1
+0:2:15.901352447 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:15.917923115 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:15.959717166 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:15.978607446 DEBUG (1): Node 1 received IP packet from 4 seq=0
+0:2:15.978607446 DEBUG (1): Node 1 received SYN-ACK from 4
+0:2:15.978607446 DEBUG (1): Node 1 sending final ACK to 4
+0:2:15.978607446 DEBUG (1): Routing Packet - src: 1, dest: 4, seq: 1, next hop: 2, cost: 3
+0:2:15.978607446 DEBUG (1): Node 1 connection ESTABLISHED
+0:2:15.978607446 DEBUG (1): Node 1 transport connection ready: socket 0
+0:2:16.085693491 DEBUG (2): Routing Packet - src: 1, dest: 4, seq: 1, next hop: 3, cost: 2
+0:2:16.309921492 DEBUG (3): Routing Packet - src: 1, dest: 4, seq: 1, next hop: 4, cost: 1
+0:2:16.492859245 DEBUG (4): Node 4 received IP packet from 1 seq=1
+0:2:16.492859245 DEBUG (4): Node 4 received final ACK from 1
+0:2:16.492859245 DEBUG (4): Node 4 connection ESTABLISHED
+0:2:16.492859245 DEBUG (4): Node 4 transport connection ready: socket 1
+0:2:16.718750143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:16.718750276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:16.718750409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:16.719727105 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:16.807236250 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:16.813293815 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:16.825363254 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:17.012741323 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:17.695312643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:17.695312776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:17.695312909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:17.695313043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:17.713715125 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:17.875763315 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:17.886551023 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:17.919464349 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:17.931640768 DEBUG (1): Node 1 socket 0 WRITE accepted=25 queued=25
+0:2:17.931640768 DEBUG (1): Routing Packet - src: 1, dest: 4, seq: 2, next hop: 2, cost: 3
+0:2:17.931640768 DEBUG (1): Node 1 socket 0 DATA_TX seq=2 len=11
+0:2:17.931640768 DEBUG (1): Node 1 TEST_WRITE accepted=25
+0:2:18.109039444 DEBUG (2): Routing Packet - src: 1, dest: 4, seq: 2, next hop: 3, cost: 2
+0:2:18.271515156 DEBUG (3): Routing Packet - src: 1, dest: 4, seq: 2, next hop: 4, cost: 1
+0:2:18.461578768 DEBUG (4): Node 4 received IP packet from 1 seq=2
+0:2:18.461578768 DEBUG (4): Node 4 socket 1 DATA_RX seq=2 len=11 buffered=11 next=13
+0:2:18.461578768 DEBUG (4): Routing Packet - src: 4, dest: 1, seq: 1, next hop: 3, cost: 3
+0:2:18.461578768 DEBUG (4): Node 4 socket 1 ACK_TX ack=13 wnd=117 result=0
+0:2:18.504898595 DEBUG (3): Routing Packet - src: 4, dest: 1, seq: 1, next hop: 2, cost: 2
+0:2:18.556351072 DEBUG (2): Routing Packet - src: 4, dest: 1, seq: 1, next hop: 1, cost: 1
+0:2:18.671798930 DEBUG (1): Node 1 received IP packet from 4 seq=1
+0:2:18.671798930 DEBUG (1): Node 1 socket 0 ACK_RX ack=13 freed=11 remaining=14
+0:2:18.671798930 DEBUG (1): Routing Packet - src: 1, dest: 4, seq: 3, next hop: 2, cost: 3
+0:2:18.671798930 DEBUG (1): Node 1 socket 0 DATA_TX seq=13 len=11
+0:2:18.671875143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:18.671875276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:18.671875409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:18.671875543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:18.819778669 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:18.852753092 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:18.867401263 DEBUG (2): Routing Packet - src: 1, dest: 4, seq: 3, next hop: 3, cost: 2
+0:2:18.884247098 DEBUG (3): Routing Packet - src: 1, dest: 4, seq: 3, next hop: 4, cost: 1
+0:2:18.922683807 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:18.933594293 DEBUG (4): Node 4 socket 1 READ bytes=11 remaining=0
+0:2:18.933594293 DEBUG (4): Routing Packet - src: 4, dest: 1, seq: 2, next hop: 3, cost: 3
+0:2:18.933594293 DEBUG (4): Node 4 socket 1 ACK_TX ack=13 wnd=128 result=0
+0:2:18.933594293 DEBUG (4): Node 4 TEST_READ bytes=11 total=11
+0:2:18.961624660 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:19.136414100 DEBUG (3): Routing Packet - src: 4, dest: 1, seq: 2, next hop: 2, cost: 2
+0:2:19.144684222 DEBUG (4): Node 4 received IP packet from 1 seq=3
+0:2:19.144684222 DEBUG (4): Node 4 socket 1 DATA_RX seq=13 len=11 buffered=11 next=24
+0:2:19.144684222 DEBUG (4): Routing Packet - src: 4, dest: 1, seq: 3, next hop: 3, cost: 3
+0:2:19.144684222 DEBUG (4): Node 4 socket 1 ACK_TX ack=24 wnd=117 result=0
+0:2:19.251922981 DEBUG (2): Routing Packet - src: 4, dest: 1, seq: 2, next hop: 1, cost: 1
+0:2:19.395096312 DEBUG (3): Routing Packet - src: 4, dest: 1, seq: 3, next hop: 2, cost: 2
+0:2:19.421875543 DEBUG (4): Node 4 socket 1 READ bytes=11 remaining=0
+0:2:19.421875543 DEBUG (4): Routing Packet - src: 4, dest: 1, seq: 4, next hop: 3, cost: 3
+0:2:19.421875543 DEBUG (4): Node 4 socket 1 ACK_TX ack=24 wnd=128 result=0
+0:2:19.421875543 DEBUG (4): Node 4 TEST_READ bytes=11 total=22
+0:2:19.467087059 DEBUG (1): Node 1 received IP packet from 4 seq=2
+0:2:19.467087059 DEBUG (1): Node 1 socket 0 DUPLICATE_ACK ack=13
+0:2:19.599838797 DEBUG (3): Routing Packet - src: 4, dest: 1, seq: 4, next hop: 2, cost: 2
+0:2:19.648437643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:19.648437776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:19.648437909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:19.648438043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:19.686523846 DEBUG (2): Routing Packet - src: 4, dest: 1, seq: 3, next hop: 1, cost: 1
+0:2:19.688461573 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:19.743744012 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:19.747558953 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:19.759430203 DEBUG (1): Node 1 received IP packet from 4 seq=3
+0:2:19.759430203 DEBUG (1): Node 1 socket 0 ACK_RX ack=24 freed=11 remaining=3
+0:2:19.759430203 DEBUG (1): Routing Packet - src: 1, dest: 4, seq: 4, next hop: 2, cost: 3
+0:2:19.759430203 DEBUG (1): Node 1 socket 0 DATA_TX seq=24 len=3
+0:2:19.791382330 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:19.913696642 DEBUG (2): Routing Packet - src: 4, dest: 1, seq: 4, next hop: 1, cost: 1
+0:2:19.926101784 DEBUG (2): Routing Packet - src: 1, dest: 4, seq: 4, next hop: 3, cost: 2
+0:2:19.949325796 DEBUG (1): Node 1 received IP packet from 4 seq=4
+0:2:19.949325796 DEBUG (1): Node 1 socket 0 DUPLICATE_ACK ack=24
+0:2:20.057174926 DEBUG (3): Routing Packet - src: 1, dest: 4, seq: 4, next hop: 4, cost: 1
+0:2:20.214645761 DEBUG (4): Node 4 received IP packet from 1 seq=4
+0:2:20.214645761 DEBUG (4): Node 4 socket 1 DATA_RX seq=24 len=3 buffered=3 next=27
+0:2:20.214645761 DEBUG (4): Routing Packet - src: 4, dest: 1, seq: 5, next hop: 3, cost: 3
+0:2:20.214645761 DEBUG (4): Node 4 socket 1 ACK_TX ack=27 wnd=125 result=0
+0:2:20.337143456 DEBUG (3): Routing Packet - src: 4, dest: 1, seq: 5, next hop: 2, cost: 2
+0:2:20.398438043 DEBUG (4): Node 4 socket 1 READ bytes=3 remaining=0
+0:2:20.398438043 DEBUG (4): Routing Packet - src: 4, dest: 1, seq: 6, next hop: 3, cost: 3
+0:2:20.398438043 DEBUG (4): Node 4 socket 1 ACK_TX ack=27 wnd=128 result=0
+0:2:20.398438043 DEBUG (4): Node 4 TEST_READ bytes=3 total=25
+0:2:20.398438043 DEBUG (4): Node 4 TEST_PASS 25 bytes verified
+0:2:20.537598189 DEBUG (3): Routing Packet - src: 4, dest: 1, seq: 6, next hop: 2, cost: 2
+0:2:20.622055428 DEBUG (2): Routing Packet - src: 4, dest: 1, seq: 5, next hop: 1, cost: 1
+0:2:20.625000143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:20.625000276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:20.625000409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:20.625000543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:20.631668494 DEBUG (2): Routing Packet - src: 4, dest: 1, seq: 6, next hop: 1, cost: 1
+0:2:20.725113136 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:20.818008793 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:20.858963122 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:20.901733643 DEBUG (1): Node 1 received IP packet from 4 seq=5
+0:2:20.901733643 DEBUG (1): Node 1 socket 0 ACK_RX ack=27 freed=3 remaining=0
+0:2:20.914444509 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:21.011764789 DEBUG (1): Node 1 received IP packet from 4 seq=6
+0:2:21.011764789 DEBUG (1): Node 1 socket 0 DUPLICATE_ACK ack=27
+0:2:21.601562643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:21.601562776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:21.601562909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:21.601563043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:21.650085558 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:21.670334217 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:21.730789406 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:21.804276011 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:22.578125143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:22.578125276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:22.578125409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:22.578125543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:22.601639196 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:22.683411147 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:22.700287088 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:22.844696181 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:23.554687643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:23.554687776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:23.554687909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:23.554688043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:23.630172869 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:23.663315314 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:23.697266016 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:23.712387357 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:24.531250143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:24.531250276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:24.531250409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:24.531250543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:24.552276883 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:24.598633337 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:24.667206217 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:24.677642924 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:25.507812643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:25.507812776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:25.507812909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:25.507813043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:25.518250049 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:25.566223281 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:25.576156840 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:25.613800448 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:26.484375143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:26.484375276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:26.484375409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:26.484375543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:26.504333629 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:26.509201537 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:26.533844393 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:26.702438605 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:27.460937643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:27.460937776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:27.460937909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:27.460938043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:27.496307907 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:27.577865709 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:27.704727560 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:27.752365345 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:28.437500143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:28.437500276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:28.437500409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:28.437500543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:28.472702528 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:28.537308146 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:28.546249523 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:28.581497430 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:29.414062643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:29.414062776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:29.414062909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:29.414063043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:29.440521353 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:29.458786536 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:29.469452158 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:29.698669805 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:30.390625143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:30.390625276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:30.390625409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:30.390625543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:30.431717176 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:30.470062373 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:30.473038120 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:30.654480487 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:31.367187643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:31.367187776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:31.367187909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:31.367188043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:31.415130722 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:31.540649796 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:31.628876251 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:31.644455186 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:32.343750143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:32.343750276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:32.343750409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:32.343750543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:32.363663213 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:32.367279327 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:32.582138202 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:32.608398840 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:33.320312643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:33.320312776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:33.320312909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:33.320313043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:33.399734741 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:33.429184447 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:33.435760615 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:33.580841428 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:34.296875143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:34.296875276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:34.296875409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:34.296875543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:34.321701160 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:34.323822531 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:34.552383694 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:34.560882963 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:35.273437643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:35.273437776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:35.273437909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:35.273438043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:35.409699008 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:35.413879531 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:35.523620868 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:35.552399080 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:36.250000143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:36.250000276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:36.250000409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:36.250000543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:36.384888219 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:36.402847684 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:36.502975559 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:36.546219134 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:37.226562643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:37.226562776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:37.226562909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:37.226563043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:37.249496599 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:37.340942872 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:37.400482435 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:37.489456538 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:38.203125143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:38.203125276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:38.203125409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:38.203125543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:38.215637610 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:38.228592426 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:38.345169294 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:38.495483498 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:39.179687643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:39.179687776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:39.179687909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:39.179688043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:39.253998187 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:39.280426520 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:39.374389904 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:39.407440297 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:40.156250143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:40.156250276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:40.156250409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:40.156250543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:40.188690413 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:40.201858641 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:40.275253665 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:40.445374065 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:41.132812643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:41.132812776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:41.132812909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:41.132813043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:41.227005504 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:41.270568960 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:41.286392485 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:41.310806641 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:42.109375143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:42.109375276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:42.109375409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:42.109375543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:42.151855596 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:42.237885008 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:42.359344891 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:42.368530546 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:43.085937643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:43.085937776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:43.085937909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:43.085938043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:43.270370574 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:43.271027133 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:43.274521120 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:43.280289070 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:44.062500143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:44.062500276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:44.062500409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:44.062500543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:44.209030542 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:44.216034476 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:44.260253999 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:44.318542737 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:45.039062643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:45.039062776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:45.039062909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:45.039063043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:45.050018445 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:45.167099534 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:45.216110503 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:45.243225460 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:46.015625143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:46.015625276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:46.015625409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:46.015625543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:46.077331788 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:46.122620121 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:46.208099506 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:46.311111826 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:46.992187643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:46.992187776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:46.992187909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:46.992188043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:47.075394032 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:47.100204594 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:47.238113934 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:47.285064955 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:47.968750143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:47.968750276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:47.968750409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:47.968750543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:48.008072167 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:48.085373313 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:48.172439702 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:48.247879559 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:48.945312643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:48.945312776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:48.945312909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:48.945313043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:48.975235095 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:49.003250639 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:49.117386109 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:49.160187136 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:49.921875143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:49.921875276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:49.921875409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:49.921875543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:49.944244649 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:50.064117935 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:50.080490223 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:50.195633329 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:50.898437643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:50.898437776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:50.898437909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:50.898438043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:51.047073726 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:51.129959213 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:51.180176036 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:51.875000143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:51.875000276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:51.875000409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:51.875000543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:52.063064679 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:52.116379151 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:52.141235594 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:52.155289220 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:52.851562643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:52.851562776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:52.851562909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:52.851563043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:52.874405168 DEBUG (1): Node 1 received DV advertisement from neighbor 2
+0:2:53.021362435 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:53.096161248 DEBUG (2): Node 2 received DV advertisement from neighbor 3
+0:2:53.143158446 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:53.828125143 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:53.828125276 DEBUG (2): Node 2 sending DV to 3 with 4 entries
+0:2:53.828125409 DEBUG (3): Node 3 sending DV to 4 with 4 entries
+0:2:53.828125543 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:54.017135892 DEBUG (3): Node 3 received DV advertisement from neighbor 2
+0:2:54.019607917 DEBUG (4): Node 4 received DV advertisement from neighbor 3
+0:2:54.111740600 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+0:2:54.126403896 DEBUG (2): Node 2 received DV advertisement from neighbor 1
+0:2:54.804687643 DEBUG (1): Node 1 sending DV to 2 with 4 entries
+0:2:54.804687776 DEBUG (2): Node 2 sending DV to 1 with 4 entries
+0:2:54.804687909 DEBUG (3): Node 3 sending DV to 2 with 4 entries
+0:2:54.804688043 DEBUG (4): Node 4 sending DV to 3 with 4 entries
+0:2:54.820679222 DEBUG (3): Node 3 received DV advertisement from neighbor 4
+=== HANDSHAKE TEST COMPLETE ===

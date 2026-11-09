@@ -144,4 +144,10 @@ interface Transport{
     *   to listen else FAIL.
     */
    command error_t listen(socket_t fd);
+
+   // Notify the application when a connection is established.
+   event void connected(socket_t fd);
+
+   // Notify Node when the remote endpoint sends FIN.
+   event void peerClosed(socket_t fd);
 }

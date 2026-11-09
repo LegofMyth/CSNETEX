@@ -28,13 +28,13 @@ def main():
     s.cmdTestServer(4, 20)
     s.runTime(2)
 
-    # Connect Node 1 port 10 to Node 4 port 20.
+    # Request the full 1025-byte transfer.
     print "=== START CLIENT ==="
     s.cmdTestClient(1, 4, 10, 20, 1025)
 
-    # Allow SYN, SYN-ACK, and ACK to complete.
+    # Allow time for DATA, FIN, and TIME_WAIT expiration.
     print "=== WAIT FOR HANDSHAKE ==="
-    s.runTime(12)
+    s.runTime(360)
 
     print "=== HANDSHAKE TEST COMPLETE ==="
 

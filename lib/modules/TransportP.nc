@@ -13,16 +13,35 @@ module TransportP {
 implementation {
 
     enum {
-    TRANSPORT_RETRY_INTERVAL = 1000,
-    TRANSPORT_RETRY_TIMEOUT = 10000,
-    TRANSPORT_MAX_RETRIES = 5
-};
+        TRANSPORT_RETRY_INTERVAL = 1000,
+        TRANSPORT_RETRY_TIMEOUT = 10000,
+        TRANSPORT_MAX_RETRIES = 5,
+        // Keep the connection around for delayed FIN retransmissions.
+        TRANSPORT_TIME_WAIT_MS = 20000
+    };
 
     // Store independent connection information.
     socket_store_t sockets[MAX_NUM_OF_SOCKETS];
     
     // Keep IP packet IDs separate from transport byte positions.
     uint16_t ipPacketSeq = 0;
+
+    //These let the compiler know that the functions are defined later in the code, so it can be used before its definition.
+
+    // Send the next queued DATA segment when the window allows.
+    error_t sendOneData(socket_t fd);
+
+    // Allow read() to advertise freed receive-buffer space.
+    error_t sendDataAck(socket_t fd);
+
+    // Retransmit outstanding DATA without advancing its sequence.
+    error_t retransmitData(socket_t fd);
+
+    // Fill the available sliding window with DATA segments.
+    void fillSendWindow(socket_t fd);
+
+    // Retransmit FIN without advancing its sequence number.
+    error_t retransmitFin(socket_t fd);
 
     error_t sendSynAck(socket_t fd) {
         socket_store_t *conn = &sockets[fd];
@@ -218,7 +237,395 @@ implementation {
         return call IP.send(packet);
     }
 
-    
+    error_t sendDataAck(socket_t fd) {
+        socket_store_t *conn;
+        transport_header_t tcp;
+        pack packet;
+        error_t result;
+
+        // Check the connection.
+        if (fd >= MAX_NUM_OF_SOCKETS ||
+            !sockets[fd].inUse) {
+            return FAIL;
+        }
+
+        conn = &sockets[fd];
+
+        // ACK the next byte expected in order.
+        memset(&tcp, 0, sizeof(tcp));
+
+        tcp.srcPort = conn->local.port;
+        tcp.destPort = conn->remote.port;
+        tcp.flags = TCP_FLAG_ACK;
+        tcp.seq = conn->sendNext;
+        tcp.ack = conn->recvNext;
+        tcp.window = SOCKET_BUFFER_SIZE - conn->recvCount;
+        tcp.length = 0;
+
+        // Create a routed IP packet.
+        memset(&packet, 0, sizeof(packet));
+
+        packet.src = TOS_NODE_ID;
+        packet.dest = conn->remote.addr;
+        packet.TTL = MAX_TTL;
+        packet.protocol = PROTOCOL_TCP;
+        packet.seq = ipPacketSeq++;
+
+        memcpy(packet.payload, &tcp, sizeof(tcp));
+
+        // Send the ACK through Project 2 IP.
+        result = call IP.send(packet);
+
+        dbg(GENERAL_CHANNEL,
+            "Node %d socket %d ACK_TX ack=%u wnd=%u result=%d\n",
+            TOS_NODE_ID,
+            fd,
+            (unsigned int)tcp.ack,
+            (unsigned int)tcp.window,
+            result);
+
+        return result;
+    }
+
+    error_t handleData(pack *packet, transport_header_t *tcp) {
+        uint8_t i;
+        uint8_t j;
+        uint16_t index;
+        socket_store_t *conn;
+
+        // Reject invalid segment lengths.
+        if (tcp->length == 0 ||
+            tcp->length > TRANSPORT_MAX_DATA) {
+            return FAIL;
+        }
+
+        // Find the connection using both addresses and ports.
+        for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
+            conn = &sockets[i];
+
+            if (!conn->inUse ||
+                conn->state != ESTABLISHED ||
+                conn->local.addr != TOS_NODE_ID ||
+                conn->local.port != tcp->destPort ||
+                conn->remote.addr != packet->src ||
+                conn->remote.port != tcp->srcPort) {
+                continue;
+            }
+
+            // Accept only the next expected sequence number.
+            if (tcp->seq != conn->recvNext) {
+                // Repeated or out-of-order data is not stored.
+                dbg(GENERAL_CHANNEL,
+                    "Node %d DATA_IGNORED seq=%u expected=%u\n",
+                    TOS_NODE_ID,
+                    (unsigned int)tcp->seq,
+                    (unsigned int)conn->recvNext);
+
+                // Repeat the cumulative ACK to help the sender.
+                sendDataAck(i);
+                return SUCCESS;
+            }
+
+            // Prevent the receive buffer from overflowing.
+            if (tcp->length > SOCKET_BUFFER_SIZE - conn->recvCount) {
+                dbg(GENERAL_CHANNEL,
+                    "Node %d DATA_IGNORED receive buffer full\n",
+                    TOS_NODE_ID);
+
+                // Advertise the remaining space without accepting bytes.
+                sendDataAck(i);
+                return SUCCESS;
+            }
+
+            // Keep sequence numbers within our no-wrap range.
+            if ((uint32_t)conn->recvNext + tcp->length > 65535UL) {
+                return FAIL;
+            }
+
+            // Store received bytes in the circular buffer.
+            for (j = 0; j < tcp->length; j++) {
+                index = (conn->recvHead + conn->recvCount + j)
+                        % SOCKET_BUFFER_SIZE;
+
+                conn->rcvdBuff[index] =
+                    packet->payload[TRANSPORT_HEADER_SIZE + j];
+            }
+
+            // Advance the cumulative receive position.
+            conn->recvCount += tcp->length;
+            conn->recvNext += tcp->length;
+
+            dbg(GENERAL_CHANNEL,
+                "Node %d socket %d DATA_RX seq=%u len=%u buffered=%u next=%u\n",
+                TOS_NODE_ID,
+                i,
+                (unsigned int)tcp->seq,
+                (unsigned int)tcp->length,
+                (unsigned int)conn->recvCount,
+                (unsigned int)conn->recvNext);
+
+            // Acknowledge all bytes received in order.
+            sendDataAck(i);
+
+            return SUCCESS;
+        }
+
+        return FAIL;
+    }
+
+    error_t handleDataAck(pack *packet, transport_header_t *tcp) {
+        uint8_t i;
+        uint16_t acknowledged;
+        socket_store_t *conn;
+
+        // Find the matching established connection.
+        for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
+            conn = &sockets[i];
+
+            if (!conn->inUse ||
+                conn->state != ESTABLISHED ||
+                conn->local.addr != TOS_NODE_ID ||
+                conn->local.port != tcp->destPort ||
+                conn->remote.addr != packet->src ||
+                conn->remote.port != tcp->srcPort) {
+                continue;
+            }
+
+            // Ignore ACKs outside the transmitted range.
+            if (tcp->ack < conn->sendUna ||
+                tcp->ack > conn->sendNext) {
+
+                dbg(GENERAL_CHANNEL,
+                    "Node %d INVALID_ACK ack=%u\n",
+                    TOS_NODE_ID,
+                    (unsigned int)tcp->ack);
+
+                return FAIL;
+            }
+
+            // Save the receiver's available buffer space.
+            conn->peerWindow = tcp->window;
+
+            // Count newly acknowledged bytes.
+            acknowledged = tcp->ack - conn->sendUna;
+
+            // Never release more bytes than we retained.
+            if (acknowledged > conn->sendCount) {
+                return FAIL;
+            }
+
+            if (acknowledged > 0) {
+
+                // Remove acknowledged bytes from the circular buffer.
+                conn->sendHead =
+                    (conn->sendHead + acknowledged)
+                    % SOCKET_BUFFER_SIZE;
+
+                conn->sendCount -= acknowledged;
+                conn->sendUna = tcp->ack;
+
+                // A valid advancing ACK resets the retry count.
+                conn->retryCount = 0;
+
+                // Keep timing any partially unacknowledged DATA.
+                if (conn->sendUna != conn->sendNext) {
+                    conn->retryDeadline =
+                        call RetryTimer.getNow() + TRANSPORT_RETRY_TIMEOUT;
+                }
+
+                dbg(GENERAL_CHANNEL,
+                    "Node %d socket %d ACK_RX ack=%u freed=%u remaining=%u\n",
+                    TOS_NODE_ID,
+                    i,
+                    (unsigned int)tcp->ack,
+                    (unsigned int)acknowledged,
+                    (unsigned int)conn->sendCount);
+            }
+            else {
+                // A duplicate ACK does not release bytes twice.
+                dbg(GENERAL_CHANNEL,
+                    "Node %d socket %d DUPLICATE_ACK ack=%u\n",
+                    TOS_NODE_ID,
+                    i,
+                    (unsigned int)tcp->ack);
+            }
+
+            // Refill the window after processing the ACK.
+            if (conn->sendNext < conn->sendEnd) {
+                fillSendWindow(i);
+            }
+
+            return SUCCESS;
+        }
+
+        return FAIL;
+    }
+
+    error_t handleFin(pack *packet, transport_header_t *tcp) {
+        uint8_t i;
+        socket_store_t *conn;
+
+        // Find the connection associated with this FIN.
+        for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
+            conn = &sockets[i];
+
+            if (!conn->inUse ||
+                conn->local.addr != TOS_NODE_ID ||
+                conn->local.port != tcp->destPort ||
+                conn->remote.addr != packet->src ||
+                conn->remote.port != tcp->srcPort) {
+                continue;
+            }
+
+            // Re-ACK duplicate FINs without consuming another byte.
+            if (conn->state == CLOSE_WAIT ||
+                conn->state == LAST_ACK ||
+                conn->state == TIME_WAIT) {
+
+                dbg(GENERAL_CHANNEL,
+                    "Node %d socket %d DUPLICATE_FIN seq=%u\n",
+                    TOS_NODE_ID,
+                    i,
+                    (unsigned int)tcp->seq);
+
+                // Extend TIME_WAIT if another FIN arrives.
+                if (conn->state == TIME_WAIT) {
+                    conn->retryDeadline =
+                        call RetryTimer.getNow() +
+                        TRANSPORT_TIME_WAIT_MS;
+                }
+
+                sendDataAck(i);
+                return SUCCESS;
+            }
+
+            // Accept FIN from an open connection or active closer.
+            if (conn->state != ESTABLISHED &&
+                conn->state != FIN_WAIT_2) {
+                return FAIL;
+            }
+
+            // FIN must match the next expected sequence.
+            if (tcp->seq != conn->recvNext) {
+                dbg(GENERAL_CHANNEL,
+                    "Node %d socket %d FIN_OUT_OF_ORDER seq=%u expected=%u\n",
+                    TOS_NODE_ID,
+                    i,
+                    (unsigned int)tcp->seq,
+                    (unsigned int)conn->recvNext);
+
+                sendDataAck(i);
+                return SUCCESS;
+            }
+
+            // FIN consumes one receive sequence number.
+            conn->recvNext++;
+
+            dbg(GENERAL_CHANNEL,
+                "Node %d socket %d FIN_RX seq=%u\n",
+                TOS_NODE_ID,
+                i,
+                (unsigned int)tcp->seq);
+
+            // The active closer has now received the peer's FIN.
+            if (conn->state == FIN_WAIT_2) {
+                conn->state = TIME_WAIT;
+
+                // Keep the connection for delayed duplicate FINs.
+                conn->retryDeadline =
+                    call RetryTimer.getNow() +
+                    TRANSPORT_TIME_WAIT_MS;
+
+                dbg(GENERAL_CHANNEL,
+                    "Node %d socket %d entered TIME_WAIT\n",
+                    TOS_NODE_ID, i);
+            }
+            else {
+                // The passive closer waits for its application to close.
+                conn->state = CLOSE_WAIT;
+
+                dbg(GENERAL_CHANNEL,
+                    "Node %d socket %d entered CLOSE_WAIT\n",
+                    TOS_NODE_ID, i);
+            }
+
+            // Acknowledge the FIN with the updated receive sequence.
+            sendDataAck(i);
+
+            // Notify the application when the peer requests closing.
+            if (conn->state == CLOSE_WAIT) {
+            signal Transport.peerClosed(i);
+            }
+
+            return SUCCESS;
+        }
+
+        return FAIL;
+    }
+
+    error_t handleFinAck(pack *packet, transport_header_t *tcp) {
+        uint8_t i;
+        socket_store_t *conn;
+
+        // Find the connection waiting for its FIN acknowledgment.
+        for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
+            conn = &sockets[i];
+
+            // Match the local and remote connection addresses.
+            if (!conn->inUse ||
+                conn->local.addr != TOS_NODE_ID ||
+                conn->local.port != tcp->destPort ||
+                conn->remote.addr != packet->src ||
+                conn->remote.port != tcp->srcPort) {
+                continue;
+            }
+
+            // Only closing connections need FIN ACK processing.
+            if (conn->state != FIN_WAIT_1 &&
+                conn->state != LAST_ACK) {
+                continue;
+            }
+
+            // The ACK must cover the FIN sequence number.
+            if (tcp->ack != conn->sendNext) {
+                dbg(GENERAL_CHANNEL,
+                    "Node %d socket %d INVALID_FIN_ACK ack=%u expected=%u\n",
+                    TOS_NODE_ID,
+                    i,
+                    (unsigned int)tcp->ack,
+                    (unsigned int)conn->sendNext);
+
+                return FAIL;
+            }
+
+            // Record that the FIN has been acknowledged.
+            conn->sendUna = tcp->ack;
+            conn->peerWindow = tcp->window;
+            conn->retryCount = 0;
+
+            // The active closer now waits for the peer's FIN.
+            if (conn->state == FIN_WAIT_1) {
+                conn->state = FIN_WAIT_2;
+
+                dbg(GENERAL_CHANNEL,
+                    "Node %d socket %d FIN_ACK_RX entered FIN_WAIT_2\n",
+                    TOS_NODE_ID, i);
+            }
+            else {
+                // The passive closer has completed its FIN exchange.
+                conn->state = CLOSED;
+
+                dbg(GENERAL_CHANNEL,
+                    "Node %d socket %d FIN_ACK_RX entered CLOSED\n",
+                    TOS_NODE_ID, i);
+            }
+
+            return SUCCESS;
+        }
+
+        return FAIL;
+    }
+
     error_t processTcp(pack *packet) {
         transport_header_t tcp;
         socket_store_t *conn;
@@ -234,9 +641,19 @@ implementation {
 
         memcpy(&tcp, packet->payload, sizeof(tcp));
 
-        // Handshake control packets contain no data.
+        // Process DATA before checking control-message lengths.
+        if (tcp.flags == TCP_FLAG_DATA) {
+            return handleData(packet, &tcp);
+        }
+
+        // SYN, SYN-ACK, and pure ACK carry no application data.
         if (tcp.length != 0) {
             return FAIL;
+        }
+
+        // Handle an incoming FIN before normal ACK processing.
+        if (tcp.flags == TCP_FLAG_FIN) {
+            return handleFin(packet, &tcp);
         }
 
         // Server handles an incoming SYN.
@@ -312,6 +729,9 @@ implementation {
                         "Node %d connection ESTABLISHED\n",
                         TOS_NODE_ID);
 
+                        // Tell Node that the client connection is ready.
+                        signal Transport.connected(i);
+
                     return SUCCESS;
                 }
 
@@ -319,6 +739,20 @@ implementation {
             }
 
             return FAIL;
+        }
+
+        // Process FIN acknowledgments before regular DATA ACKs.
+        if (tcp.flags == TCP_FLAG_ACK) {
+            if (handleFinAck(packet, &tcp) == SUCCESS) {
+                return SUCCESS;
+            }
+        }
+
+        // Process data ACKs on established connections.
+        if (tcp.flags == TCP_FLAG_ACK) {
+            if (handleDataAck(packet, &tcp) == SUCCESS) {
+                return SUCCESS;
+            }
         }
 
         // Server handles the client's final ACK.
@@ -353,6 +787,9 @@ implementation {
                 dbg(GENERAL_CHANNEL,
                     "Node %d connection ESTABLISHED\n",
                     TOS_NODE_ID);
+
+                // Tell Node that the server connection is ready.
+                signal Transport.connected(i);
 
                 return SUCCESS;
             }
@@ -499,13 +936,399 @@ implementation {
         return SUCCESS;
     }
 
+    error_t sendOneData(socket_t fd) {
+        socket_store_t *conn;
+        transport_header_t tcp;
+        pack packet;
+        uint16_t available;
+        uint16_t offset;
+        uint16_t index;
+        uint16_t inFlight;
+        uint16_t usableWindow;
+        uint8_t dataLength;
+        uint8_t i;
+        error_t result;
+
+        // Check that this connection can transmit data.
+        if (fd >= MAX_NUM_OF_SOCKETS ||
+            !sockets[fd].inUse ||
+            sockets[fd].state != ESTABLISHED) {
+            return FAIL;
+        }
+
+        conn = &sockets[fd];
+
+        
+        // Count bytes sent but not yet acknowledged.
+        inFlight = conn->sendNext - conn->sendUna;
+
+        // Use the smaller of the sender and receiver windows.
+        usableWindow = conn->senderWindow;
+
+        if (conn->peerWindow < usableWindow) {
+            usableWindow = conn->peerWindow;
+        }
+
+        // Stop when the entire allowed window is occupied.
+        if (inFlight >= usableWindow) {
+            return EBUSY;
+        }
+
+        // Check whether new application bytes are queued.
+        if (conn->sendNext >= conn->sendEnd) {
+            return SUCCESS;
+        }
+
+        // A zero receive window prevents new data.
+        if (conn->peerWindow == 0) {
+            return EBUSY;
+        }
+
+        available = conn->sendEnd - conn->sendNext;
+        dataLength = TRANSPORT_MAX_DATA;
+
+        // Respect queued bytes and both sending windows.
+        if (available < dataLength) {
+            dataLength = available;
+        }
+
+        // Send only what fits in the remaining window.
+        if (usableWindow - inFlight < dataLength) {
+            dataLength = usableWindow - inFlight;
+        }
+
+        if (dataLength == 0) {
+            return EBUSY;
+        }
+
+        // Prepare the transport header.
+        memset(&tcp, 0, sizeof(tcp));
+
+        tcp.srcPort = conn->local.port;
+        tcp.destPort = conn->remote.port;
+        tcp.flags = TCP_FLAG_DATA;
+        tcp.seq = conn->sendNext;
+        tcp.ack = 0;
+        tcp.window = SOCKET_BUFFER_SIZE - conn->recvCount;
+        tcp.length = dataLength;
+
+        // Prepare a new routed IP packet.
+        memset(&packet, 0, sizeof(packet));
+
+        packet.src = TOS_NODE_ID;
+        packet.dest = conn->remote.addr;
+        packet.TTL = MAX_TTL;
+        packet.protocol = PROTOCOL_TCP;
+        packet.seq = ipPacketSeq++;
+
+        memcpy(packet.payload, &tcp, sizeof(tcp));
+
+        // Copy the next unsent bytes from the circular buffer.
+        offset = conn->sendNext - conn->sendUna;
+
+        for (i = 0; i < dataLength; i++) {
+            index = (conn->sendHead + offset + i)
+                    % SOCKET_BUFFER_SIZE;
+
+            packet.payload[TRANSPORT_HEADER_SIZE + i] =
+                conn->sendBuff[index];
+        }
+
+        // Submit the segment through Distance Vector IP routing.
+        result = call IP.send(packet);
+
+        if (result != SUCCESS) {
+            return result;
+        }
+
+        // Advance only after IP accepts the send request.
+        conn->sendNext += dataLength;
+
+        // Start the timer only for the first outstanding segment.
+        if (inFlight == 0) {
+            conn->retryCount = 0;
+            conn->retryDeadline =
+                call RetryTimer.getNow() + TRANSPORT_RETRY_TIMEOUT;
+        }
+
+        dbg(GENERAL_CHANNEL,
+            "Node %d socket %d DATA_TX seq=%u len=%u\n",
+            TOS_NODE_ID,
+            fd,
+            (unsigned int)tcp.seq,
+            (unsigned int)dataLength);
+
+        return SUCCESS;
+    }
+
+    void fillSendWindow(socket_t fd) {
+        socket_store_t *conn;
+        uint16_t previousNext;
+        error_t result;
+
+        // Check that the socket is valid.
+        if (fd >= MAX_NUM_OF_SOCKETS ||
+            !sockets[fd].inUse ||
+            sockets[fd].state != ESTABLISHED) {
+            return;
+        }
+
+        conn = &sockets[fd];
+
+        // Keep sending while queued bytes remain.
+        while (conn->sendNext < conn->sendEnd) {
+
+            // Remember the current sending position.
+            previousNext = conn->sendNext;
+
+            // Send the next segment if the window allows.
+            result = sendOneData(fd);
+
+            // Stop if the window is full or IP is busy.
+            if (result != SUCCESS) {
+                break;
+            }
+
+            // Avoid looping if no bytes were transmitted.
+            if (conn->sendNext == previousNext) {
+                break;
+            }
+        }
+    }
+
+    error_t retransmitData(socket_t fd) {
+        socket_store_t *conn;
+        transport_header_t tcp;
+        pack packet;
+        uint16_t outstanding;
+        uint16_t offset;
+        uint16_t bufferIndex;
+        uint8_t dataLength;
+        uint8_t i;
+        error_t result;
+
+        // Check for a valid established connection.
+        if (fd >= MAX_NUM_OF_SOCKETS ||
+            !sockets[fd].inUse ||
+            sockets[fd].state != ESTABLISHED) {
+            return FAIL;
+        }
+
+        conn = &sockets[fd];
+
+        // Nothing to retransmit if all DATA is acknowledged.
+        if (conn->sendUna >= conn->sendNext) {
+            return FAIL;
+        }
+
+        // Count all transmitted but unacknowledged bytes.
+        outstanding = conn->sendNext - conn->sendUna;
+
+        // Make sure the outstanding bytes are still buffered.
+        if (outstanding > conn->sendCount) {
+            return FAIL;
+        }
+
+        offset = 0;
+
+        // Retransmit the outstanding DATA in sequence order.
+        while (offset < outstanding) {
+
+            dataLength = TRANSPORT_MAX_DATA;
+
+            // Limit the final retransmission segment.
+            if (outstanding - offset < dataLength) {
+                dataLength = outstanding - offset;
+            }
+
+            // Rebuild the transport header.
+            memset(&tcp, 0, sizeof(tcp));
+
+            tcp.srcPort = conn->local.port;
+            tcp.destPort = conn->remote.port;
+            tcp.flags = TCP_FLAG_DATA;
+            tcp.seq = conn->sendUna + offset;
+            tcp.ack = 0;
+            tcp.window = SOCKET_BUFFER_SIZE - conn->recvCount;
+            tcp.length = dataLength;
+
+            // Build a new routed IP packet.
+            memset(&packet, 0, sizeof(packet));
+
+            packet.src = TOS_NODE_ID;
+            packet.dest = conn->remote.addr;
+            packet.TTL = MAX_TTL;
+            packet.protocol = PROTOCOL_TCP;
+            packet.seq = ipPacketSeq++;
+
+            memcpy(packet.payload, &tcp, sizeof(tcp));
+
+            // Copy the outstanding bytes from the send buffer.
+            for (i = 0; i < dataLength; i++) {
+                bufferIndex =
+                    (conn->sendHead + offset + i)
+                    % SOCKET_BUFFER_SIZE;
+
+                packet.payload[TRANSPORT_HEADER_SIZE + i] =
+                    conn->sendBuff[bufferIndex];
+            }
+
+            // Send each segment through Project 2 IP routing.
+            result = call IP.send(packet);
+
+            if (result != SUCCESS) {
+                dbg(GENERAL_CHANNEL,
+                    "Node %d socket %d DATA_RETRY_SEND_FAILED seq=%u result=%d\n",
+                    TOS_NODE_ID,
+                    fd,
+                    (unsigned int)tcp.seq,
+                    result);
+
+                return result;
+            }
+
+            dbg(GENERAL_CHANNEL,
+                "Node %d socket %d DATA_RETRY seq=%u len=%u attempt=%u\n",
+                TOS_NODE_ID,
+                fd,
+                (unsigned int)tcp.seq,
+                (unsigned int)dataLength,
+                (unsigned int)conn->retryCount);
+
+            // Move to the next unacknowledged byte range.
+            offset += dataLength;
+        }
+
+        // Keep sendNext unchanged during retransmission.
+        return SUCCESS;
+    }
+    
+    error_t retransmitFin(socket_t fd) {
+        socket_store_t *conn;
+        transport_header_t tcp;
+        pack packet;
+        error_t result;
+
+        // Check for a connection waiting for its FIN ACK.
+        if (fd >= MAX_NUM_OF_SOCKETS ||
+            !sockets[fd].inUse) {
+            return FAIL;
+        }
+
+        conn = &sockets[fd];
+
+        // Only these states have an unacknowledged FIN.
+        if (conn->state != FIN_WAIT_1 &&
+            conn->state != LAST_ACK) {
+            return FAIL;
+        }
+
+        // Rebuild the original FIN transport header.
+        memset(&tcp, 0, sizeof(tcp));
+
+        tcp.srcPort = conn->local.port;
+        tcp.destPort = conn->remote.port;
+        tcp.flags = TCP_FLAG_FIN;
+
+        // FIN already consumed one sequence number.
+        tcp.seq = conn->sendNext - 1;
+
+        tcp.ack = conn->recvNext;
+        tcp.window = SOCKET_BUFFER_SIZE - conn->recvCount;
+        tcp.length = 0;
+
+        // Build a new routed IP packet.
+        memset(&packet, 0, sizeof(packet));
+
+        packet.src = TOS_NODE_ID;
+        packet.dest = conn->remote.addr;
+        packet.TTL = MAX_TTL;
+        packet.protocol = PROTOCOL_TCP;
+        packet.seq = ipPacketSeq++;
+
+        memcpy(packet.payload, &tcp, sizeof(tcp));
+
+        // Send the FIN again through Project 2 IP routing.
+        result = call IP.send(packet);
+
+        dbg(GENERAL_CHANNEL,
+            "Node %d socket %d FIN_RETRY seq=%u attempt=%u result=%d\n",
+            TOS_NODE_ID,
+            fd,
+            (unsigned int)tcp.seq,
+            (unsigned int)conn->retryCount,
+            result);
+
+        // Do not increment sendNext during retransmission.
+        return result;
+    }
+
     command uint16_t Transport.write(
         socket_t fd,
         uint8_t *buff,
         uint16_t bufflen
     ) {
-        // Data transfer will be implemented later.
-        return 0;
+        socket_store_t *conn;
+        uint16_t freeSpace;
+        uint16_t accepted;
+        uint16_t i;
+        uint16_t index;
+
+        // Reject invalid sockets or data buffers.
+        if (fd >= MAX_NUM_OF_SOCKETS ||
+            buff == NULL ||
+            bufflen == 0) {
+            return 0;
+        }
+
+        conn = &sockets[fd];
+
+        // Allow reading buffered data after receiving FIN.
+        if (!conn->inUse ||
+            (conn->state != ESTABLISHED &&
+             conn->state != CLOSE_WAIT)) {
+            return 0;
+        }
+
+        // Count free space, including unacknowledged data.
+        freeSpace = SOCKET_BUFFER_SIZE - conn->sendCount;
+
+        // Accept only what fits in the buffer.
+        accepted = bufflen;
+
+        if (accepted > freeSpace) {
+            accepted = freeSpace;
+        }
+
+        // Prevent logical sequence-number wraparound.
+        if (accepted > 65535UL - conn->sendEnd) {
+            accepted = 65535UL - conn->sendEnd;
+        }
+
+        // Copy accepted bytes into the circular buffer.
+        for (i = 0; i < accepted; i++) {
+            index = (conn->sendHead +
+                     conn->sendCount + i) % SOCKET_BUFFER_SIZE;
+
+            conn->sendBuff[index] = buff[i];
+        }
+
+        // Track queued application bytes.
+        conn->sendCount += accepted;
+        conn->sendEnd += accepted;
+
+        dbg(GENERAL_CHANNEL,
+            "Node %d socket %d WRITE accepted=%u queued=%u\n",
+            TOS_NODE_ID, fd,
+            (unsigned int)accepted,
+            (unsigned int)conn->sendCount);
+
+            // Fill the available window with queued DATA segments.
+            if (accepted > 0) {
+                fillSendWindow(fd);
+            }
+
+            return accepted;
     }
 
     command uint16_t Transport.read(
@@ -513,8 +1336,61 @@ implementation {
         uint8_t *buff,
         uint16_t bufflen
     ) {
-        // Receive-buffer reading comes later.
-        return 0;
+        socket_store_t *conn;
+        uint16_t bytesToRead;
+        uint16_t i;
+        uint16_t index;
+
+        // Reject invalid sockets and buffers.
+        if (fd >= MAX_NUM_OF_SOCKETS ||
+            buff == NULL ||
+            bufflen == 0) {
+            return 0;
+        }
+
+        conn = &sockets[fd];
+
+        // Only established connections can read data.
+        if (!conn->inUse || conn->state != ESTABLISHED) {
+            return 0;
+        }
+
+        // Read only the bytes currently available.
+        bytesToRead = bufflen;
+
+        if (bytesToRead > conn->recvCount) {
+            bytesToRead = conn->recvCount;
+        }
+
+        // Copy data from the circular receive buffer.
+        for (i = 0; i < bytesToRead; i++) {
+            index = (conn->recvHead + i)
+                    % SOCKET_BUFFER_SIZE;
+
+            buff[i] = conn->rcvdBuff[index];
+        }
+
+        // Advance the buffer head after reading.
+        conn->recvHead =
+            (conn->recvHead + bytesToRead)
+            % SOCKET_BUFFER_SIZE;
+
+        // Release the consumed receive-buffer space.
+        conn->recvCount -= bytesToRead;
+
+        if (bytesToRead > 0) {
+            dbg(GENERAL_CHANNEL,
+                "Node %d socket %d READ bytes=%u remaining=%u\n",
+                TOS_NODE_ID,
+                fd,
+                (unsigned int)bytesToRead,
+                (unsigned int)conn->recvCount);
+
+            // Tell the sender that buffer space is available.
+            sendDataAck(fd);
+        }
+
+        return bytesToRead;
     }
 
     command error_t Transport.receive(pack *package) {
@@ -522,8 +1398,92 @@ implementation {
     }
 
     command error_t Transport.close(socket_t fd) {
-        // FIN handshake will be implemented later.
-        return FAIL;
+        socket_store_t *conn;
+        transport_header_t tcp;
+        pack packet;
+        error_t result;
+        // Remember which closing state to enter.
+        enum socket_state nextCloseState;
+
+        // Reject invalid or inactive sockets.
+        if (fd >= MAX_NUM_OF_SOCKETS ||
+            !sockets[fd].inUse) {
+            return FAIL;
+        }
+
+        conn = &sockets[fd];
+
+        // The client can initiate a normal active close.
+        if (conn->state == ESTABLISHED) {
+            nextCloseState = FIN_WAIT_1;
+        }
+        // The server can close after receiving the client's FIN.
+        else if (conn->state == CLOSE_WAIT) {
+            nextCloseState = LAST_ACK;
+        }
+        else {
+            return FAIL;
+        }
+
+        // Do not close while application DATA remains unacknowledged.
+        if (conn->sendUna != conn->sendNext ||
+            conn->sendNext != conn->sendEnd) {
+
+            dbg(GENERAL_CHANNEL,
+                "Node %d socket %d CLOSE_WAIT_DATA\n",
+                TOS_NODE_ID, fd);
+
+            return EBUSY;
+        }
+
+        // Prepare the FIN transport header.
+        memset(&tcp, 0, sizeof(tcp));
+
+        tcp.srcPort = conn->local.port;
+        tcp.destPort = conn->remote.port;
+        tcp.flags = TCP_FLAG_FIN;
+        tcp.seq = conn->sendNext;
+        tcp.ack = conn->recvNext;
+        tcp.window = SOCKET_BUFFER_SIZE - conn->recvCount;
+        tcp.length = 0;
+
+        // Create a routed IP packet.
+        memset(&packet, 0, sizeof(packet));
+
+        packet.src = TOS_NODE_ID;
+        packet.dest = conn->remote.addr;
+        packet.TTL = MAX_TTL;
+        packet.protocol = PROTOCOL_TCP;
+        packet.seq = ipPacketSeq++;
+
+        memcpy(packet.payload, &tcp, sizeof(tcp));
+
+        // Send FIN through the existing IP layer.
+        result = call IP.send(packet);
+
+        if (result != SUCCESS) {
+            return result;
+        }
+
+        // FIN consumes one transport sequence number.
+        conn->sendNext++;
+
+        // Enter the appropriate client or server closing state.
+        conn->closeRequested = 1;
+        conn->state = nextCloseState;
+
+        // Prepare for FIN retransmission in a later step.
+        conn->retryCount = 0;
+        conn->retryDeadline =
+            call RetryTimer.getNow() + TRANSPORT_RETRY_TIMEOUT;
+
+        dbg(GENERAL_CHANNEL,
+            "Node %d socket %d FIN_TX seq=%u\n",
+            TOS_NODE_ID,
+            fd,
+            (unsigned int)tcp.seq);
+
+        return SUCCESS;
     }
 
     command error_t Transport.release(socket_t fd) {
@@ -557,6 +1517,89 @@ implementation {
             error_t result;
 
             if (!conn->inUse) {
+                continue;
+            }
+
+            // Expire TIME_WAIT after allowing delayed FIN retransmissions.
+            if (sockets[i].inUse &&
+                sockets[i].state == TIME_WAIT) {
+                
+                if ((int32_t)(call RetryTimer.getNow() -
+                    sockets[i].retryDeadline) >= 0) {
+                    
+                    sockets[i].state = CLOSED;
+
+                    dbg(GENERAL_CHANNEL,
+                        "Node %d socket %d TIME_WAIT expired, entered CLOSED\n",
+                        TOS_NODE_ID, i);
+                }
+
+                continue;
+            }
+
+            // Retransmit FIN while waiting for its acknowledgment.
+            if (conn->state == FIN_WAIT_1 ||
+                conn->state == LAST_ACK) {
+
+                // Wait until the FIN retry deadline expires.
+                if ((int32_t)(now - conn->retryDeadline) < 0) {
+                    continue;
+                }
+
+                // Stop after too many FIN retransmissions.
+                if (conn->retryCount >= TRANSPORT_MAX_RETRIES) {
+                    dbg(GENERAL_CHANNEL,
+                        "Node %d socket %d FIN_FAILED after %u retries\n",
+                        TOS_NODE_ID,
+                        i,
+                        (unsigned int)conn->retryCount);
+
+                    conn->state = CLOSED;
+                    conn->closeRequested = 1;
+                    continue;
+                }
+
+                // Retry the original FIN sequence number.
+                conn->retryCount++;
+                result = retransmitFin(i);
+
+                // Schedule another retry if no ACK arrives.
+                conn->retryDeadline =
+                    now + TRANSPORT_RETRY_TIMEOUT;
+
+                continue;
+            }
+
+            // Handle DATA retransmissions on established sockets.
+            if (sockets[i].inUse &&
+                sockets[i].state == ESTABLISHED &&
+                sockets[i].sendUna != sockets[i].sendNext &&
+                (int32_t)(call RetryTimer.getNow() -
+                    sockets[i].retryDeadline) >= 0) {
+
+                // Stop after the maximum number of retry attempts.
+                if (sockets[i].retryCount >= TRANSPORT_MAX_RETRIES) {
+                    dbg(GENERAL_CHANNEL,
+                        "Node %d socket %d DATA_FAILED after %u retries\n",
+                        TOS_NODE_ID,
+                        i,
+                        (unsigned int)sockets[i].retryCount);
+
+                    // Stop transmission while retaining the socket record.
+                    sockets[i].state = CLOSED;
+                    sockets[i].closeRequested = 1;
+                    continue;
+                }
+
+                // Retry the same outstanding transport bytes.
+                sockets[i].retryCount++;
+                retransmitData(i);
+
+                // Schedule another attempt if no ACK arrives.
+                sockets[i].retryDeadline =
+                    call RetryTimer.getNow() +
+                    TRANSPORT_RETRY_TIMEOUT;
+
                 continue;
             }
 
@@ -603,5 +1646,4 @@ implementation {
                 result);
         }
     }
-
 }

@@ -5,10 +5,10 @@
 
 // Transport control flags.
 enum {
-    TCP_FLAG_SYN  = 0x01,
-    TCP_FLAG_ACK  = 0x02,
-    TCP_FLAG_FIN  = 0x04,
-    TCP_FLAG_DATA = 0x08
+    TCP_FLAG_SYN  = 0x01, //send a connection request
+    TCP_FLAG_ACK  = 0x02, //acknowledge receipt of data
+    TCP_FLAG_FIN  = 0x04, //indicate that the sender has finished sending data
+    TCP_FLAG_DATA = 0x08  //carry application data
 };
 
 // Header sizes and available application data.

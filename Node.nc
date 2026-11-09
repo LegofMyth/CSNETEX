@@ -36,6 +36,8 @@ module Node{
 
    // Project 3: Reliable transport.
    uses interface Transport;
+
+   uses interface Timer<TMilli> as Project3TestTimer;
 }
 
 implementation{
@@ -45,6 +47,31 @@ implementation{
    enum {
        IP_DEFAULT_TTL = 15
    };
+
+   // Project 3: Reliable transport application test.
+   enum {
+       P3_TEST_TOTAL = 1025,
+       P3_TEST_CHUNK = 25
+   };
+
+   // Track the client connection and outgoing data.
+   socket_t p3ClientFd = NULL_SOCKET;
+   uint8_t p3ClientReady = 0;
+   uint8_t p3WaitTicks = 0;
+   uint16_t p3BytesQueued = 0;
+
+   // Track the received data and final test result.
+   uint16_t p3ReceivedCount = 0;
+   uint8_t p3DataFailed = 0;
+   uint8_t p3TestReported = 0;
+
+   // Track the client's FIN.
+   uint8_t p3ClientFinSent = 0;
+
+   // Track the server's pending close.
+   socket_t p3ServerFd = NULL_SOCKET;
+   uint8_t p3ServerClosePending = 0;
+   uint8_t p3ServerFinSent = 0;
 
    // Unique sequence number for outgoing pings.
    uint16_t pingSequence = 0;
@@ -313,6 +340,9 @@ implementation{
          return;
       }
 
+      // Remember which socket belongs to the test client.
+      p3ClientFd = fd;
+
       // Data generation begins in Phase 3.
       dbg(GENERAL_CHANNEL,
           "Node %d client SYN initiated socket=%d\n",
@@ -332,4 +362,174 @@ implementation{
       Package->protocol = protocol;
       memcpy(Package->payload, payload, length); // copy actual app message bytes into packet payload
    }
+
+   event void Transport.connected(socket_t fd) {
+
+      // The three-way handshake has finished.
+      dbg(GENERAL_CHANNEL,
+         "Node %d transport connection ready: socket %d\n",
+         TOS_NODE_ID, fd);
+
+      // Mark the client connection as ready to send.
+      if (fd == p3ClientFd) {
+          p3ClientReady = 1;
+      }
+
+      // Start checking for outgoing and incoming application data.
+      call Project3TestTimer.startPeriodic(500);
+   }
+
+   event void Transport.peerClosed(socket_t fd) {
+
+       // Remember the server socket that received FIN.
+       p3ServerFd = fd;
+       p3ServerClosePending = 1;
+
+       dbg(GENERAL_CHANNEL,
+           "Node %d socket %d PEER_CLOSE_REQUESTED\n",
+           TOS_NODE_ID, fd);
+   }
+
+   event void Project3TestTimer.fired() {
+       uint8_t testBytes[P3_TEST_CHUNK];
+       uint8_t readBytes[P3_TEST_CHUNK];
+       uint8_t fd;
+       uint8_t i;
+       uint16_t offered;
+       uint16_t written;
+       uint16_t received;
+
+       // Keep feeding data until all 1025 bytes are queued.
+       if (p3ClientReady && p3BytesQueued < P3_TEST_TOTAL) {
+
+           // Give the connection a short settling period.
+           if (p3WaitTicks < 4) {
+               p3WaitTicks++;
+           }
+           else {
+
+               // Offer up to 25 new bytes each timer tick.
+               offered = P3_TEST_TOTAL - p3BytesQueued;
+
+               if (offered > P3_TEST_CHUNK) {
+                   offered = P3_TEST_CHUNK;
+               }
+
+               // Continue the same byte pattern across writes.
+               for (i = 0; i < offered; i++) {
+                   testBytes[i] =
+                       (uint8_t)((p3BytesQueued + i) & 0xFF);
+               }
+
+               // Accept only what the send buffer can hold.
+               written = call Transport.write(
+                   p3ClientFd, testBytes, offered);
+
+               // Advance by accepted bytes, not offered bytes.
+               p3BytesQueued += written;
+
+               if (written > 0) {
+                   dbg(GENERAL_CHANNEL,
+                       "Node %d TEST_WRITE accepted=%u queuedTotal=%u\n",
+                       TOS_NODE_ID,
+                       (unsigned int)written,
+                       (unsigned int)p3BytesQueued);
+               }
+
+               if (written > 0 &&
+                   p3BytesQueued == P3_TEST_TOTAL) {
+
+                   dbg(GENERAL_CHANNEL,
+                       "Node %d TEST_ALL_QUEUED total=%u\n",
+                       TOS_NODE_ID,
+                       (unsigned int)p3BytesQueued);
+               }
+           }
+       }
+
+       // Read available bytes from each transport socket.
+       for (fd = 0; fd < MAX_NUM_OF_SOCKETS; fd++) {
+           received = call Transport.read(
+               fd, readBytes, sizeof(readBytes));
+
+           // Verify every byte against its expected position.
+           for (i = 0; i < received; i++) {
+
+               if (p3ReceivedCount >= P3_TEST_TOTAL ||
+                   readBytes[i] !=
+                   (uint8_t)(p3ReceivedCount & 0xFF)) {
+
+                   p3DataFailed = 1;
+
+                   dbg(GENERAL_CHANNEL,
+                       "Node %d TEST_MISMATCH position=%u actual=%u\n",
+                       TOS_NODE_ID,
+                       (unsigned int)p3ReceivedCount,
+                       (unsigned int)readBytes[i]);
+               }
+
+               p3ReceivedCount++;
+           }
+
+           if (received > 0) {
+               dbg(GENERAL_CHANNEL,
+                   "Node %d TEST_READ bytes=%u total=%u\n",
+                   TOS_NODE_ID,
+                   (unsigned int)received,
+                   (unsigned int)p3ReceivedCount);
+           }
+       }
+
+       // Report the outcome once all expected bytes arrive.
+       if (!p3TestReported &&
+           p3ReceivedCount >= P3_TEST_TOTAL) {
+
+           p3TestReported = 1;
+
+           if (!p3DataFailed &&
+               p3ReceivedCount == P3_TEST_TOTAL) {
+
+               dbg(GENERAL_CHANNEL,
+                   "Node %d TEST_PASS 1025 bytes verified\n",
+                   TOS_NODE_ID);
+           }
+           else {
+               dbg(GENERAL_CHANNEL,
+                   "Node %d TEST_FAIL data mismatch\n",
+                   TOS_NODE_ID);
+           }
+       }
+       
+      // Client starts closing after queueing all application bytes.
+      if (p3ClientReady &&
+          p3BytesQueued == P3_TEST_TOTAL &&
+          !p3ClientFinSent) {
+         
+          // close() waits until all outgoing DATA is acknowledged.
+          if (call Transport.close(p3ClientFd) == SUCCESS) {
+              p3ClientFinSent = 1;
+
+              dbg(GENERAL_CHANNEL,
+                  "Node %d CLIENT_CLOSE_STARTED socket=%d\n",
+                  TOS_NODE_ID, p3ClientFd);
+          }
+      }
+
+      // Server closes after receiving FIN and verifying all data.
+      if (p3ServerClosePending &&
+          !p3ServerFinSent &&
+          p3TestReported &&
+          !p3DataFailed) {
+         
+          // Send the server's own FIN.
+          if (call Transport.close(p3ServerFd) == SUCCESS) {
+              p3ServerFinSent = 1;
+
+              dbg(GENERAL_CHANNEL,
+                  "Node %d SERVER_CLOSE_STARTED socket=%d\n",
+                  TOS_NODE_ID, p3ServerFd);
+          }
+      }
+   }
+
 }
