@@ -28,9 +28,17 @@ def main():
     s.cmdTestServer(4, 20)
     s.runTime(2)
 
-    # Request the full 1025-byte transfer.
+    # Start two clients connecting to the same server.
     print "=== START CLIENT ==="
-    s.cmdTestClient(1, 4, 10, 20, 1025)
+
+    # Start Node 1 with a 512-byte transfer.
+    s.cmdTestClient(1, 4, 10, 20, 512)
+
+    # Allow the simulator to process the first command.
+    s.runTime(5)
+
+    # Start Node 2 with a separate 64-byte transfer.
+    s.cmdTestClient(2, 4, 11, 20, 64)
 
     # Allow time for DATA, FIN, and TIME_WAIT expiration.
     print "=== WAIT FOR HANDSHAKE ==="

@@ -76,6 +76,9 @@ typedef struct socket_store_t {
     // Remember when the application requests closing.
     uint8_t closeRequested;
 
+    // Track when to send the next zero-window probe.
+    uint32_t probeDeadline;
+
 } socket_store_t;
 
 #endif

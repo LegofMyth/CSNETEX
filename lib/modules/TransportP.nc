@@ -17,7 +17,9 @@ implementation {
         TRANSPORT_RETRY_TIMEOUT = 10000,
         TRANSPORT_MAX_RETRIES = 5,
         // Keep the connection around for delayed FIN retransmissions.
-        TRANSPORT_TIME_WAIT_MS = 20000
+        TRANSPORT_TIME_WAIT_MS = 20000,
+        // Send a window probe every three seconds while blocked.
+        TRANSPORT_WINDOW_PROBE_MS = 3000
     };
 
     // Store independent connection information.
@@ -43,6 +45,9 @@ implementation {
     // Retransmit FIN without advancing its sequence number.
     error_t retransmitFin(socket_t fd);
 
+    // Ask the receiver to advertise its current window.
+    error_t sendWindowProbe(socket_t fd);
+    // 3. Three-way handshake: server sends syn-ack
     error_t sendSynAck(socket_t fd) {
         socket_store_t *conn = &sockets[fd];
         transport_header_t tcp;
@@ -68,6 +73,7 @@ implementation {
 
         memcpy(packet.payload, &tcp, sizeof(tcp));
 
+        // Send SYN-ACK to the client.
         dbg(GENERAL_CHANNEL,
             "Node %d sending SYN-ACK to %d port %d\n",
             TOS_NODE_ID, conn->remote.addr, conn->remote.port);
@@ -107,7 +113,7 @@ implementation {
 
         return call IP.send(packet);
     }
-
+    // 2. Three-way handshake: server recieves syn
     error_t handleSyn(pack *packet, transport_header_t *tcp) {
         uint8_t i;
         socket_t listener = NULL_SOCKET;
@@ -202,7 +208,7 @@ implementation {
 
         return SUCCESS;
     }
-
+    // 4. Three-way handshake: client sends final ack
     error_t sendHandshakeAck(socket_t fd) {
         socket_store_t *conn = &sockets[fd];
         transport_header_t tcp;
@@ -214,7 +220,8 @@ implementation {
         tcp.srcPort = conn->local.port;
         tcp.destPort = conn->remote.port;
         tcp.flags = TCP_FLAG_ACK;
-        tcp.seq = conn->sendNext;
+        // Use the original post-SYN sequence number.
+        tcp.seq = (uint16_t)(conn->initialSendSeq + 1);
         tcp.ack = conn->recvNext;
         tcp.window = SOCKET_BUFFER_SIZE - conn->recvCount;
         tcp.length = 0;
@@ -230,13 +237,15 @@ implementation {
 
         memcpy(packet.payload, &tcp, sizeof(tcp));
 
+        // Send the final handshake ACK normally.
         dbg(GENERAL_CHANNEL,
             "Node %d sending final ACK to %d\n",
             TOS_NODE_ID, conn->remote.addr);
 
         return call IP.send(packet);
-    }
 
+    }
+    // 5. Beginning of reliable data transfer: Send an ACK for received data aka cumulative ACK
     error_t sendDataAck(socket_t fd) {
         socket_store_t *conn;
         transport_header_t tcp;
@@ -287,6 +296,72 @@ implementation {
         return result;
     }
 
+    error_t sendWindowProbe(socket_t fd) {
+        socket_store_t *conn;
+        transport_header_t tcp;
+        pack packet;
+        error_t result;
+
+        // Check for an established connection.
+        if (fd >= MAX_NUM_OF_SOCKETS ||
+            !sockets[fd].inUse ||
+            sockets[fd].state != ESTABLISHED) {
+            return FAIL;
+        }
+
+        conn = &sockets[fd];
+
+        // Probe only when the receiver has no advertised space.
+        if (conn->peerWindow != 0) {
+            return FAIL;
+        }
+
+        // Do not probe while DATA is still outstanding.
+        if (conn->sendUna != conn->sendNext) {
+            return EBUSY;
+        }
+
+        // There must be unsent application data waiting.
+        if (conn->sendNext >= conn->sendEnd) {
+            return FAIL;
+        }
+
+        // Build a zero-length DATA probe.
+        memset(&tcp, 0, sizeof(tcp));
+
+        tcp.srcPort = conn->local.port;
+        tcp.destPort = conn->remote.port;
+        tcp.flags = TCP_FLAG_DATA;
+        tcp.seq = conn->sendNext;
+        tcp.ack = conn->recvNext;
+        tcp.window = SOCKET_BUFFER_SIZE - conn->recvCount;
+        tcp.length = 0;
+
+        // Build the routed IP packet.
+        memset(&packet, 0, sizeof(packet));
+
+        packet.src = TOS_NODE_ID;
+        packet.dest = conn->remote.addr;
+        packet.TTL = MAX_TTL;
+        packet.protocol = PROTOCOL_TCP;
+        packet.seq = ipPacketSeq++;
+
+        memcpy(packet.payload, &tcp, sizeof(tcp));
+
+        // Send through our existing IP layer.
+        result = call IP.send(packet);
+
+        dbg(GENERAL_CHANNEL,
+            "Node %d socket %d WINDOW_PROBE_TX seq=%u result=%d\n",
+            TOS_NODE_ID,
+            fd,
+            (unsigned int)tcp.seq,
+            result);
+
+        // Probes do not consume transport sequence numbers.
+        return result;
+    }
+    // 4. Beginning of reliable data transfer: Receives DATA and checks sequence numbers
     error_t handleData(pack *packet, transport_header_t *tcp) {
         uint8_t i;
         uint8_t j;
@@ -350,7 +425,7 @@ implementation {
                 conn->rcvdBuff[index] =
                     packet->payload[TRANSPORT_HEADER_SIZE + j];
             }
-
+            
             // Advance the cumulative receive position.
             conn->recvCount += tcp->length;
             conn->recvNext += tcp->length;
@@ -372,12 +447,12 @@ implementation {
 
         return FAIL;
     }
-
+    // 6. Beginning of reliable data transfer: Processes acknowledgements
     error_t handleDataAck(pack *packet, transport_header_t *tcp) {
         uint8_t i;
         uint16_t acknowledged;
         socket_store_t *conn;
-
+        uint8_t previousWindow;
         // Find the matching established connection.
         for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
             conn = &sockets[i];
@@ -403,8 +478,31 @@ implementation {
                 return FAIL;
             }
 
-            // Save the receiver's available buffer space.
+            // Remember the previously advertised window.
+            previousWindow = conn->peerWindow;
+
+            // Update the receiver's available buffer space.
             conn->peerWindow = tcp->window;
+
+            // Detect when the receiver's buffer becomes full.
+            if (previousWindow > 0 &&
+                conn->peerWindow == 0) {
+
+                dbg(GENERAL_CHANNEL,
+                    "Node %d socket %d ZERO_WINDOW detected\n",
+                    TOS_NODE_ID, i);
+            }
+
+            // Detect when the receiver advertises free space again.
+            if (previousWindow == 0 &&
+                conn->peerWindow > 0) {
+
+                dbg(GENERAL_CHANNEL,
+                    "Node %d socket %d WINDOW_REOPENED size=%u\n",
+                    TOS_NODE_ID,
+                    i,
+                    (unsigned int)conn->peerWindow);
+            }
 
             // Count newly acknowledged bytes.
             acknowledged = tcp->ack - conn->sendUna;
@@ -460,7 +558,7 @@ implementation {
 
         return FAIL;
     }
-
+    // 2. Orderly connection closing: recieves and acknowledges FIN
     error_t handleFin(pack *packet, transport_header_t *tcp) {
         uint8_t i;
         socket_store_t *conn;
@@ -562,7 +660,7 @@ implementation {
 
         return FAIL;
     }
-
+    // 3. Orderly connection closing: handles the acknowledgment of a FIN
     error_t handleFinAck(pack *packet, transport_header_t *tcp) {
         uint8_t i;
         socket_store_t *conn;
@@ -626,6 +724,41 @@ implementation {
         return FAIL;
     }
 
+    error_t handleWindowProbe(pack *packet, transport_header_t *tcp) {
+        uint8_t i;
+        socket_store_t *conn;
+
+        // Find the connection that received the probe.
+        for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
+            conn = &sockets[i];
+
+            if (!conn->inUse ||
+                conn->local.addr != TOS_NODE_ID ||
+                conn->local.port != tcp->destPort ||
+                conn->remote.addr != packet->src ||
+                conn->remote.port != tcp->srcPort) {
+                continue;
+            }
+
+            // Only active receiving connections respond.
+            if (conn->state != ESTABLISHED &&
+                conn->state != CLOSE_WAIT) {
+                return FAIL;
+            }
+
+            dbg(GENERAL_CHANNEL,
+                "Node %d socket %d WINDOW_PROBE_RX wnd=%u\n",
+                TOS_NODE_ID,
+                i,
+                (unsigned int)(SOCKET_BUFFER_SIZE - conn->recvCount));
+
+            // Reply with the current cumulative ACK and window.
+            return sendDataAck(i);
+        }
+
+        return FAIL;
+    }
+    // 5. Three-way handshake: processes incoming handshake messages
     error_t processTcp(pack *packet) {
         transport_header_t tcp;
         socket_store_t *conn;
@@ -641,7 +774,13 @@ implementation {
 
         memcpy(&tcp, packet->payload, sizeof(tcp));
 
-        // Process DATA before checking control-message lengths.
+        // A zero-length DATA packet requests a window update.
+        if (tcp.flags == TCP_FLAG_DATA &&
+            tcp.length == 0) {
+            return handleWindowProbe(packet, &tcp);
+        }
+
+        // Normal DATA packets contain application bytes.
         if (tcp.flags == TCP_FLAG_DATA) {
             return handleData(packet, &tcp);
         }
@@ -677,9 +816,10 @@ implementation {
                     continue;
                 }
 
-                // Confirm this SYN-ACK matches the original handshake.
+                // Compare against the original SYN sequence number.
                 if ((uint16_t)(tcp.seq + 1) != conn->recvNext ||
-                    tcp.ack != conn->sendNext) {
+                    tcp.ack !=
+                    (uint16_t)(conn->initialSendSeq + 1)) {
                     return FAIL;
                 }
 
@@ -856,9 +996,9 @@ implementation {
         return NULL_SOCKET;
     }
 
-    
+    // 1. Three-way handshake: client creates and sends syn
     command error_t Transport.connect(socket_t fd, socket_addr_t *addr) {
-        socket_store_t *conn;
+        socket_store_t *conn; // Pointer to the socket's connection information.
         transport_header_t tcp;
         pack packet;
         error_t result;
@@ -872,7 +1012,7 @@ implementation {
 
         // Only an allocated, bound, closed socket can connect.
         if (!conn->inUse ||
-            conn->state != CLOSED ||
+            conn->state != CLOSED || // Allocated but not yet connected
             conn->local.addr != TOS_NODE_ID) {
             return FAIL;
         }
@@ -882,7 +1022,7 @@ implementation {
 
         // Initialize this direction's sequence numbers.
         conn->initialSendSeq = 1;
-        conn->sendUna = 1;
+        conn->sendUna = 1; // The first byte to be acknowledged.
         conn->sendNext = 2;
         conn->sendEnd = 2;
 
@@ -935,7 +1075,7 @@ implementation {
 
         return SUCCESS;
     }
-
+    // 2. Beginning of reliable data transfer: Sends a DATA segment
     error_t sendOneData(socket_t fd) {
         socket_store_t *conn;
         transport_header_t tcp;
@@ -1060,7 +1200,7 @@ implementation {
 
         return SUCCESS;
     }
-
+    // 3. Beginning of reliable data transfer: Allows multiple outstanding (in-flight) segments
     void fillSendWindow(socket_t fd) {
         socket_store_t *conn;
         uint16_t previousNext;
@@ -1095,7 +1235,7 @@ implementation {
             }
         }
     }
-
+    // 7. Beginning of reliable data transfer: Retransmits unacknowledged DATA
     error_t retransmitData(socket_t fd) {
         socket_store_t *conn;
         transport_header_t tcp;
@@ -1202,7 +1342,7 @@ implementation {
         // Keep sendNext unchanged during retransmission.
         return SUCCESS;
     }
-    
+    // 4. Orderly connection closing: Retries an unacknowledged FIN
     error_t retransmitFin(socket_t fd) {
         socket_store_t *conn;
         transport_header_t tcp;
@@ -1262,7 +1402,7 @@ implementation {
         // Do not increment sendNext during retransmission.
         return result;
     }
-
+    // 1. Beginning of reliable data transfer: Stores outgoing application data
     command uint16_t Transport.write(
         socket_t fd,
         uint8_t *buff,
@@ -1385,18 +1525,17 @@ implementation {
                 fd,
                 (unsigned int)bytesToRead,
                 (unsigned int)conn->recvCount);
-
-            // Tell the sender that buffer space is available.
+                
+            // Advertise freed receive-buffer space.
             sendDataAck(fd);
         }
-
         return bytesToRead;
     }
 
     command error_t Transport.receive(pack *package) {
         return processTcp(package);
     }
-
+    // 1. Orderly connection closing: Initiates FIN
     command error_t Transport.close(socket_t fd) {
         socket_store_t *conn;
         transport_header_t tcp;
@@ -1506,7 +1645,8 @@ implementation {
         }
     }
 
-    
+    // Periodically check for retransmissions and timeouts.
+    // 10 second retransmission timeout, limit of 5 retries, 20 second TIME_WAIT.
     event void RetryTimer.fired() {
         uint8_t i;
         uint32_t now = call RetryTimer.getNow();
@@ -1568,6 +1708,39 @@ implementation {
                     now + TRANSPORT_RETRY_TIMEOUT;
 
                 continue;
+            }
+            // probing is when you are waiting for a window to open up to send more data.
+            // Check whether an established socket needs probes.
+            if (conn->state == ESTABLISHED) {
+
+                // Probe only when the window is zero,
+                // no DATA is outstanding, and unsent bytes remain.
+                if (conn->peerWindow == 0 &&
+                    conn->sendUna == conn->sendNext &&
+                    conn->sendNext < conn->sendEnd) {
+
+                    // Schedule the first probe.
+                    if (conn->probeDeadline == 0) {
+                        conn->probeDeadline =
+                            now + TRANSPORT_WINDOW_PROBE_MS;
+                    }
+                    // Send another probe when its deadline arrives.
+                    else if ((int32_t)(now -
+                             conn->probeDeadline) >= 0) {
+
+                        sendWindowProbe(i);
+
+                        // Keep probing until the window reopens.
+                        conn->probeDeadline =
+                            now + TRANSPORT_WINDOW_PROBE_MS;
+                    }
+
+                    // No DATA retransmission is needed here.
+                    continue;
+                }
+
+                // Cancel probing when conditions no longer apply.
+                conn->probeDeadline = 0;
             }
 
             // Handle DATA retransmissions on established sockets.
