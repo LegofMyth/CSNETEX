@@ -2,7 +2,8 @@
 
 # Introduction
 
-This skeleton code is the basis for the CSE160 network project. Additional documentation on what is expected will be provided as the school year continues.
+
+This codebase began as the CSE 160 network project skeleton and now contains the Project 1 neighbor-discovery and flooding foundation, Project 2 routing and IP forwarding, and Project 3 reliable transport implementation. The project sections below document the design and simulations for each stage.
 
 # General Information
 
@@ -19,7 +20,8 @@ There are two data structures included into the project design to help with the 
 
 - **CommandHandler** — CommandHandler is what interfaces with TOSSIM. Commands are sent to this function, and based on the parameters passed, an event is fired.
 - **SimpleSend** — This is a wrapper of the lower-level sender in TinyOS. The features included are a basic queuing mechanism and some small delays to prevent collisions. Do not change the delays. You can duplicate SimpleSendC to use a different AM type or possibly rewire it.
-- **Transport** — There is only the interface of Transport included. The actual implementation of the Transport layer is left to the student as an exercise. For CSE160 this will be Project 3, so don't worry about it now.
+
+- **Transport** — The transport interface is provided under `lib/interfaces/Transport.nc`. The corresponding reliable transport implementation, including connection setup, DATA delivery, flow control, and closing, is described in the Project 3 section below.
 
 ## Noise
 
@@ -761,3 +763,245 @@ The implementation uses Bellman-Ford updates, poison reverse, route expiration, 
 Simulation tests demonstrated shortest-path routing, alternative-path recovery, network partition handling, large routing vectors, lossy-network recovery, and TTL expiration.
 
 The routing and forwarding components are separated to support further development in subsequent CSE 160 projects.
+
+---
+
+# Project 3 — Reliable Transport
+
+## Project Overview
+
+Project 3 extends the Project 2 Distance Vector routing and IP forwarding stack with a simplified, connection-oriented, reliable transport layer implemented in TinyOS/nesC. Transport packets are routed through the existing IP component, including across multiple hops.
+
+The implementation includes:
+
+- Three-way connection establishment using SYN, SYN-ACK, and ACK.
+- Per-socket connection state and independent simultaneous connections.
+- Reliable in-order DATA delivery using sequence numbers and cumulative acknowledgments.
+- A sender sliding window and Go-Back-N-style retransmission of outstanding DATA.
+- Receiver-advertised flow control, including zero-window pause and periodic window probes.
+- Orderly FIN/ACK closing with TIME_WAIT and retransmission of lost FIN packets.
+- Bounded retries for failed handshakes, outstanding DATA, and FIN.
+
+**Scope:** Congestion-control extra credit was not implemented. The `senderWindow` in this project is a fixed local transmission limit, not a congestion window.
+
+## Project 3 Components
+
+| File or component | Responsibility |
+|---|---|
+| `lib/modules/TransportP.nc` | Implements sockets, the handshake, DATA transmission, cumulative ACKs, sliding windows, receive flow control, retransmissions, and FIN closing |
+| `lib/modules/TransportC.nc` | Wires the transport implementation to IP and its retry timer |
+| `lib/interfaces/Transport.nc` | Exposes the transport socket interface and connection notifications |
+| `includes/socket.h` | Defines socket addresses, connection states, buffer sizes, and per-connection state |
+| `includes/transport_packet.h` | Defines the compact transport header and transport flag values |
+| `Node.nc` | Starts test clients and servers, writes a known byte pattern, reads and verifies received bytes, and requests orderly close |
+| `NodeC.nc` | Wires the transport component and application test timer |
+| `TestSim_Project3_Handshake.py` | Runs the four-node Project 3 TOSSIM test with two clients and one server |
+| Project 2 `RouteP` and IP components | Supply multihop next-hop selection and packet forwarding beneath the transport layer |
+
+### Packet and Socket Capacities
+
+| Parameter | Implemented value |
+|---|---|
+| Transport header size | 9 bytes |
+| Routed IP packet payload capacity | 20 bytes |
+| Maximum application DATA per transport packet | 11 bytes |
+| Maximum socket records per node | 4 |
+| Send buffer per socket | 128 bytes |
+| Receive buffer per socket | 128 bytes |
+| Local sender window | 32 bytes |
+| DATA/SYN/FIN retransmission timeout | 10,000 ms |
+| Maximum retransmission attempts | 5 |
+| Zero-window probe interval | 3,000 ms |
+| TIME_WAIT duration | 20,000 ms |
+| Test application write chunk | Up to 25 bytes per timer event |
+
+Each socket has its own `socket_store_t` record; the four-socket limit is **per node**, not shared between all nodes in the simulation. The client test can queue data in 25-byte chunks even though each on-wire DATA packet carries at most 11 data bytes.
+
+## Transport Design
+
+### Connection Identification and States
+
+The transport identifies a connection using local and remote node addresses and port numbers. In the two-client test, Node 4 listens on port 20 and maintains separate established sockets for Node 1 (source port 10) and Node 2 (source port 11).
+
+A socket record contains its state (`CLOSED`, `LISTEN`, `SYN_SENT`, `SYN_RCVD`, `ESTABLISHED`, `FIN_WAIT_1`, `FIN_WAIT_2`, `CLOSE_WAIT`, `LAST_ACK`, or `TIME_WAIT`), endpoints, circular send/receive buffers, byte-oriented sequence numbers, advertised windows, and retry deadlines.
+
+### Three-Way Handshake
+
+1. The server creates and binds a socket, then calls `Transport.listen()` to enter `LISTEN`.
+2. The client creates and binds its socket, then calls `Transport.connect()` to send SYN and enter `SYN_SENT`.
+3. `handleSyn()` allocates or matches the server-side connection and `sendSynAck()` replies with SYN-ACK; the server-side connection is in `SYN_RCVD`.
+4. The client checks the SYN-ACK and sends the final ACK through `sendHandshakeAck()`, entering `ESTABLISHED`.
+5. The server receives the final ACK, enters `ESTABLISHED`, and notifies the application.
+
+If the first SYN or SYN-ACK is lost, the retry timer resends the missing control packet. A duplicate SYN-ACK received by an already-established client triggers a repeated final ACK; validation uses the **original** SYN acknowledgment number rather than the changing DATA `sendNext` value.
+
+### Reliable DATA, Buffers, and Sliding Window
+
+The application queues bytes using `Transport.write()`. `fillSendWindow()` calls `sendOneData()` to transmit as much queued DATA as the available window permits. Several DATA packets can be outstanding simultaneously.
+
+Important sequence-number fields are:
+
+- `sendUna`: oldest unacknowledged outgoing byte.
+- `sendNext`: next outgoing byte to transmit.
+- `sendEnd`: end of application data currently queued for transmission.
+- `recvNext`: next incoming byte expected by the receiver.
+
+The receiver's `handleData()` accepts in-order DATA if sufficient receive-buffer space exists. Out-of-order or repeated DATA is not delivered a second time; the receiver instead sends its current cumulative ACK. When a valid ACK is processed by `handleDataAck()`, acknowledged bytes are removed from the send buffer and the available send window advances. The receiver application calls `Transport.read()` to drain its circular receive buffer.
+
+If outstanding DATA remains unacknowledged past its retry deadline, `RetryTimer.fired()` calls `retransmitData()` to resend outstanding segments. This is a Go-Back-N-style recovery mechanism, not selective-repeat buffering of out-of-order DATA.
+
+### Receiver Flow Control and Zero-Window Recovery
+
+The receiver advertises free buffer space in each DATA ACK, calculated from its 128-byte receive-buffer capacity and current occupancy. The sender limits outstanding new DATA using the smaller of its local sender window and the peer's advertised window.
+
+When the peer advertises `wnd=0`, the sender pauses new DATA transmission. When no DATA remains outstanding but new application bytes are queued, a separate 3,000-ms probe deadline causes `sendWindowProbe()` to send a zero-length DATA probe. `handleWindowProbe()` responds with an ACK containing the current advertised window. This permits recovery if a normal window-reopening update is lost.
+
+A targeted test paused Node 4's application reads until the 128-byte buffer filled; Node 1 detected `ZERO_WINDOW`, then resumed after `WINDOW_REOPENED`. A second test suppressed read-triggered window updates, and the sender recovered by probing. These temporary test modifications were removed from the normal code.
+
+### Orderly Closing
+
+`Transport.close()` waits for pending outgoing DATA to be acknowledged before beginning a FIN close. In the tested normal-close sequence:
+
+1. Client: `ESTABLISHED` → `FIN_WAIT_1`, sends FIN.
+2. Server: receives FIN, sends acknowledgment, enters `CLOSE_WAIT`, and notifies the application.
+3. Client: after FIN acknowledgment, enters `FIN_WAIT_2`.
+4. Server application calls `Transport.close()`, sends its FIN, and enters `LAST_ACK`.
+5. Client: receives the server FIN, acknowledges it, and enters `TIME_WAIT`.
+6. Server: receives the final acknowledgment and enters `CLOSED`.
+7. Client: exits `TIME_WAIT` and enters `CLOSED` when its deadline expires.
+
+A FIN consumes one sequence number. Retransmitted FIN packets reuse the original sequence number. Repeated FINs are acknowledged without consuming another byte. The retry timer stops after the configured maximum retry count if FIN cannot be acknowledged.
+
+### Per-Socket Retransmission Timer
+
+`RetryTimer.fired()` scans the socket table and decides what action is appropriate for each active record:
+
+- `SYN_SENT`: resend SYN after the handshake retry deadline.
+- `SYN_RCVD`: resend SYN-ACK after the handshake retry deadline.
+- `ESTABLISHED` with unacknowledged DATA: retransmit outstanding DATA after its deadline.
+- `ESTABLISHED` blocked on a zero advertised window: issue periodic window probes when conditions permit.
+- `FIN_WAIT_1` or `LAST_ACK`: retry FIN after its deadline.
+- `TIME_WAIT`: move to `CLOSED` after its waiting period.
+
+Each connection stores its own `retryDeadline`, `retryCount`, and `probeDeadline`, so two simultaneous connections are monitored independently. After five unsuccessful retransmission attempts for a handshake, DATA, or FIN, the implementation reports a failure instead of retrying forever.
+
+## Building and Running Project 3
+
+The implementation uses TinyOS/nesC and TOSSIM in the existing Docker environment. Run the following **inside** the `cse160` container, from the repository root:
+
+```bash
+cd /home/cse160
+make clean
+make micaz sim
+```
+
+The existing Project 3 test script uses Python 2:
+
+```bash
+python2 TestSim_Project3_Handshake.py > project3_final_clean.log
+```
+
+Its normal test setup uses `phase3_line.topo`, `no_noise.txt`, routing convergence before client setup, and a Node 4 server listening on port 20. The four-node topology is:
+
+`1 -- 2 -- 3 -- 4`
+
+The verified two-client configuration starts Node 1 (source port 10, 512 bytes), runs the simulator briefly to process the first command, and starts Node 2 (source port 11, 64 bytes). The simulation continues to allow DATA delivery, FIN closing, and TIME_WAIT expiration.
+
+To test a different length, edit the requested size in `s.cmdTestClient(...)` in `TestSim_Project3_Handshake.py`. The client honors the supplied `transferBytes` argument. The receiver checks the byte pattern independently for each socket and logs the received count when FIN indicates the transfer has finished. For that reason, a `TEST_PASS` should also be checked against the requested byte count.
+
+To test with a noise trace, temporarily change the script's `s.loadNoise("no_noise.txt")` to `s.loadNoise("lossy_noise.txt")`, then run it and restore `no_noise.txt` afterward. The script's `loadNoise` helper resolves those filenames using its configured noise directory.
+
+### Quick Log Checks
+
+Check establishment, delivery, and closing:
+
+```bash
+grep -E 'ESTABLISHED|TEST_ALL_QUEUED|TEST_PASS|TEST_FAIL|TEST_MISMATCH|DATA_FAILED|FIN_FAILED|handshake FAILED|entered CLOSED' project3_final_clean.log
+```
+
+Inspect DATA and cumulative ACKs:
+
+```bash
+grep -E 'DATA_TX|DATA_RX|ACK_TX|DATA_RETRY' project3_final_clean.log | head -45
+```
+
+Check for temporary packet-drop test hooks in the transport source:
+
+```bash
+grep -n -E 'TEST_DROP_|p7DropFirst' lib/modules/TransportP.nc
+```
+
+The last command should produce no output in the normal build.
+
+## Project 3 Test Results
+
+The following tests were performed during development using TOSSIM. **Test-only packet drops, paused reads, and suppressed window-update ACKs were reverted after their corresponding tests**; the special-case logs are retained as historical evidence. Ordinary runs use the normal transport source.
+
+| Test | Configuration and observation | Result |
+|---|---|---|
+| Normal two-client regression | Node 1 and Node 2 established separate connections with Node 4, transferred 512 and 64 bytes, and both sides reached `CLOSED` | PASS |
+| Variable-size transfers | Node 4 verified 512 bytes on one socket and 64 bytes on another; an earlier 1,025-byte single-client test also passed | PASS |
+| Sliding-window DATA and cumulative ACKs | Multiple DATA segments transmitted before ACKs; receiver logged increasing `ack` values and advertised free space | PASS |
+| Lossy-network two-client regression | Under `lossy_noise.txt`, DATA retries and out-of-order rejections occurred; Node 4 verified all 512 and 64 bytes without reported mismatches | PASS |
+| Zero-window flow control | Pausing Node 4 reads filled its 128-byte buffer; `wnd=0`, `ZERO_WINDOW`, and `WINDOW_REOPENED` were observed; 1,025-byte transfer completed | PASS |
+| Lost window-reopening update | Read-triggered window updates were temporarily suppressed; repeated probes elicited the current window (`wnd=50`) and delivery resumed | PASS |
+| Lost initial SYN | First SYN from Node 1 ignored; client resent SYN and completed connection, transfer, and close | PASS |
+| Lost initial SYN-ACK | First SYN-ACK to Node 1 suppressed; SYN/SYN-ACK recovery completed connection, transfer, and close | PASS |
+| Lost final handshake ACK | Final ACK suppressed; server resent SYN-ACK, client recognized duplicate, resent final ACK, and both sides established | PASS |
+| Handshake retry exhaustion | All SYN packets from Node 1 ignored; exactly five retry attempts, then `handshake FAILED`; Node 2 still completed | PASS (intentional failure) |
+| DATA retry exhaustion | All Node 1 DATA ignored; outstanding segments retried five times, then `DATA_FAILED`; Node 2 still completed | PASS (intentional failure) |
+| FIN retry exhaustion | All Node 1 FIN packets ignored; five retries at the original FIN sequence number, then `FIN_FAILED`; Node 2 still completed | PASS (intentional failure) |
+| Final no-noise clean regression | Both clients established, Node 4 verified 64 and 512 bytes, all connections closed, and no temporary packet-drop hooks remained | PASS |
+
+### Representative Project 3 Logs
+
+| Log file | Evidence |
+|---|---|
+| `project3_phase7_final.log` | Final normal two-client test; handshake, DATA/ACK, verification, and FIN states |
+| `project3_phase7_lossy_test.log` | Two-client transfer with DATA retransmissions under loss |
+| `project3_flow_control_test.log` | Receiver-buffer filling, zero window, reopening, and 1,025-byte verification |
+| `project3_window_probe_test.log` | Recovery using zero-window probes when normal reopening updates were suppressed |
+| `project3_lost_syn_test.log` | Lost SYN recovery |
+| `project3_lost_synack_test.log` | Lost SYN-ACK recovery |
+| `project3_lost_final_ack_v3.log` | Lost final handshake ACK recovery |
+| `project3_retry_limit_test.log` | Bounded handshake failure |
+| `project3_data_retry_limit_test.log` | Bounded DATA failure |
+| `project3_fin_retry_limit_test.log` | Bounded FIN failure |
+
+Some of these logs were created using temporary test instrumentation that is **not** present in the final working source. They document observed recovery behavior and should not be interpreted as commands that the normal test script recreates automatically.
+
+## Implementation Tradeoffs and Limitations
+
+### Bounded Memory and Connection Count
+
+TinyOS uses fixed-size storage: four socket records per node and 128-byte send and receive buffers for each connection. These limits bound memory consumption but also limit concurrency and queued data.
+
+### In-Order Receiver and Go-Back-N Retransmission
+
+The receiver accepts only the next expected DATA sequence number instead of buffering arbitrary out-of-order segments. This simplifies the receiver but can trigger duplicate ACKs and retransmission of several outstanding segments after loss.
+
+### Timeout-Based Reliability
+
+The transport uses fixed 10-second retransmission timeouts rather than a dynamically estimated round-trip timeout. The per-socket retry limit prevents unlimited retransmissions but can terminate a connection on a persistently unreliable path.
+
+### Sequence-Number Range
+
+Transport sequence numbers are 16-bit values. The current implementation includes a no-wrap-range guard in receive processing rather than implementing general sequence-number wraparound support for indefinitely long transfers.
+
+### Flow Control Versus Congestion Control
+
+Receiver flow control protects the destination's application buffer. It is **not** network congestion control. The optional congestion-control extension (for example, slow start and congestion avoidance) is outside this implementation's scope.
+
+### Application Verification
+
+The test application generates a deterministic byte pattern and checks it per receiving socket. The server reports success after FIN and after draining the currently available receive data. Because the server is not independently given the client's requested transfer length, the observed byte total must be compared with the request to verify completeness.
+
+## Project 3 Documentation and Submission Notes
+
+The repository retains Project 1 and Project 2 functionality because Project 3 builds on their forwarding and routing components. Keep the Makefile, source directory structure, simulation scripts, topology files, and noise traces together so the test can be rerun.
+
+**Submission requirements still to confirm from the Project 3 assignment:** the exact required filenames, whether a one-page transport design PDF and separate written discussion answers are required, and the requested archive format. Project 2's submission instructions above refer to Project 2 only and should not be treated as verified Project 3 instructions.
+
+## Project 3 Conclusion
+
+Project 3 adds a reliable transport layer above the previously implemented multihop routing and IP forwarding stack. Successful TOSSIM tests demonstrated independent simultaneous connections, correct transfer lengths, cumulative acknowledgments, sliding-window DATA, receiver flow control, zero-window recovery, retransmissions under packet loss, bounded failure handling, and orderly FIN closing. Congestion-control extra credit is intentionally excluded.
