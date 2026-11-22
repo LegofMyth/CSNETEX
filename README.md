@@ -796,6 +796,7 @@ The implementation includes:
 | `Node.nc` | Starts test clients and servers, writes a known byte pattern, reads and verifies received bytes, and requests orderly close |
 | `NodeC.nc` | Wires the transport component and application test timer |
 | `TestSim_Project3_Handshake.py` | Runs the four-node Project 3 TOSSIM test with two clients and one server |
+| `TestSim_Project3_NoListener.py` | Runs the unavailable-listener/five-retry failure test |
 | Project 2 `RouteP` and IP components | Supply multihop next-hop selection and packet forwarding beneath the transport layer |
 
 ### Packet and Socket Capacities
@@ -887,121 +888,294 @@ Each connection stores its own `retryDeadline`, `retryCount`, and `probeDeadline
 
 ## Building and Running Project 3
 
-The implementation uses TinyOS/nesC and TOSSIM in the existing Docker environment. Run the following **inside** the `cse160` container, from the repository root:
+### Environment and Compile Command
+
+The submission uses TinyOS/nesC, TOSSIM, and Python 2 in the existing Docker environment. Run the commands below from the project root (`/home/cse160` inside the container). Preserve the `Makefile`, `Node.nc`, `NodeC.nc`, `includes/`, `lib/`, `topo/`, and `noise/` paths when packaging.
 
 ```bash
-cd /home/cse160
 make clean
 make micaz sim
 ```
 
-The existing Project 3 test script uses Python 2:
+The Python helper `TestSim.py` uses the existing command-injection mechanism. Its Project 3 helper signatures are:
 
-```bash
-python2 TestSim_Project3_Handshake.py > project3_final_clean.log
+```python
+s.cmdTestServer(serverAddress, listenPort)
+s.cmdTestClient(clientAddress, serverAddress, srcPort, destPort, transferBytes)
 ```
 
-Its normal test setup uses `phase3_line.topo`, `no_noise.txt`, routing convergence before client setup, and a Node 4 server listening on port 20. The four-node topology is:
+The original test application generates exactly `transferBytes` bytes, where application byte `k` is `k % 256` starting at zero. The server checks the pattern separately on each socket and prints the number verified. Compare the reported count with the requested count; matching a repeated pattern alone is not sufficient proof of length.
 
-`1 -- 2 -- 3 -- 4`
+The standard input files are `topo/phase3_line.topo` and `noise/no_noise.txt`. `phase3_line.topo` is the four-node bidirectional line `1 <-> 2 <-> 3 <-> 4`, with Node 2 and Node 3 forwarding traffic.
 
-The verified two-client configuration starts Node 1 (source port 10, 512 bytes), runs the simulator briefly to process the first command, and starts Node 2 (source port 11, 64 bytes). The simulation continues to allow DATA delivery, FIN closing, and TIME_WAIT expiration.
+Allow the topology to converge before creating connections. The driver runs `s.runTime(30)` to advance simulated events before starting the server; `runTime()` is an event-count helper, not a wall-clock sleep. Log timestamps are TOSSIM simulated time. No explicit random-seed override is set in the supplied Project 3 driver.
 
-To test a different length, edit the requested size in `s.cmdTestClient(...)` in `TestSim_Project3_Handshake.py`. The client honors the supplied `transferBytes` argument. The receiver checks the byte pattern independently for each socket and logs the received count when FIN indicates the transfer has finished. For that reason, a `TEST_PASS` should also be checked against the requested byte count.
+### Test 1: Normal Two-Client Transfer and Graceful Closing
 
-To test with a noise trace, temporarily change the script's `s.loadNoise("no_noise.txt")` to `s.loadNoise("lossy_noise.txt")`, then run it and restore `no_noise.txt` afterward. The script's `loadNoise` helper resolves those filenames using its configured noise directory.
-
-### Quick Log Checks
-
-Check establishment, delivery, and closing:
+The server listens on Node 4 port 20. Node 1 uses source port 10 to request **512 bytes**, and Node 2 uses source port 11 to request **64 bytes**. Connections have independent sockets and complete the FIN close.
 
 ```bash
-grep -E 'ESTABLISHED|TEST_ALL_QUEUED|TEST_PASS|TEST_FAIL|TEST_MISMATCH|DATA_FAILED|FIN_FAILED|handshake FAILED|entered CLOSED' project3_final_clean.log
+python2 TestSim_Project3_Handshake.py > project3_final_submission.log
+grep -E 'connection ESTABLISHED|TEST_PASS|TEST_FAIL|TEST_MISMATCH' project3_final_submission.log
+grep -E 'FIN_ACK_RX entered CLOSED|TIME_WAIT expired|DATA_FAILED|FIN_FAILED' project3_final_submission.log
 ```
 
-Inspect DATA and cumulative ACKs:
+**Observed results:**
+
+- Node 4 reported `TEST_PASS 64 bytes verified socket=2`.
+- Node 4 reported `TEST_PASS 512 bytes verified socket=1`.
+- Both server sockets entered `CLOSED`.
+- Both clients finished `TIME_WAIT`.
+
+This is the reproducible standard Project 3 demonstration.
+
+### Test 2: Required Long, Multi-Packet Baseline (1,025 Bytes)
+
+The course requires at least 1,024 bytes and a final DATA segment shorter than the maximum 11-byte segment payload.
+
+The tested transfer size is **1,025 bytes**, which is not divisible by 11. The saved run also shows a short final DATA segment. Keep Node 2's independent 64-byte transfer enabled.
+
+To create a repeatable driver without overwriting the normal demonstration:
 
 ```bash
-grep -E 'DATA_TX|DATA_RX|ACK_TX|DATA_RETRY' project3_final_clean.log | head -45
+cp TestSim_Project3_Handshake.py TestSim_Project3_1025.py
+sed -i 's/s.cmdTestClient(1, 4, 10, 20, 512)/s.cmdTestClient(1, 4, 10, 20, 1025)/' TestSim_Project3_1025.py
+python2 TestSim_Project3_1025.py > project3_recheck_1025.log
+grep -E 'TEST_PASS|TEST_FAIL|FIN_ACK_RX entered CLOSED|TIME_WAIT expired' project3_recheck_1025.log
 ```
 
-Check for temporary packet-drop test hooks in the transport source:
+**Observed in saved evidence:** `project3_final_1025.log` contains:
+
+- `TEST_PASS 1025 bytes verified socket=1`
+- `TEST_PASS 64 bytes verified socket=2`
+
+`fillSendWindow()` permits several outstanding DATA segments while the 32-byte sender window and receiver-advertised window allow it.
+
+Inspect sequence numbers and cumulative acknowledgments using:
 
 ```bash
-grep -n -E 'TEST_DROP_|p7DropFirst' lib/modules/TransportP.nc
+grep -E 'DATA_TX|DATA_RX|ACK_TX|DATA_RETRY|DATA_IGNORED' project3_final_1025.log | head -70
 ```
 
-The last command should produce no output in the normal build.
+### Test 3: Lossy Multi-Hop Network
 
-## Project 3 Test Results
+Use a copy of the normal script to preserve the original noise setting:
 
-The following tests were performed during development using TOSSIM. **Test-only packet drops, paused reads, and suppressed window-update ACKs were reverted after their corresponding tests**; the special-case logs are retained as historical evidence. Ordinary runs use the normal transport source.
+```bash
+cp TestSim_Project3_Handshake.py TestSim_Project3_Lossy.py
+sed -i 's/s.loadNoise("no_noise.txt")/s.loadNoise("lossy_noise.txt")/' TestSim_Project3_Lossy.py
+python2 TestSim_Project3_Lossy.py > project3_recheck_lossy.log
+grep -E 'TEST_PASS|TEST_FAIL|DATA_RETRY|DATA_IGNORED|FIN_FAILED' project3_recheck_lossy.log | tail -45
+```
 
-| Test | Configuration and observation | Result |
+**Previously observed:** In `project3_phase7_lossy_test.log`, the 512-byte and 64-byte transfers both passed in the presence of retransmissions and rejected out-of-order DATA.
+
+The simulation uses `noise/lossy_noise.txt` on the same multi-hop route.
+
+### Test 4: Failure Cleanup — Unavailable Listener
+
+This separate driver starts Node 4's listener on **port 20**, but Node 1 attempts **port 21**.
+
+Node 2 still connects on port 20 and transfers 64 bytes.
+
+```bash
+python2 TestSim_Project3_NoListener.py > project3_final_no_listener.log
+grep -E 'retry [0-9]|handshake FAILED|TEST_PASS' project3_final_no_listener.log
+```
+
+**Observed:**
+
+- Node 1 retried SYN five times.
+- Node 1 reported `handshake FAILED: socket 0, retries exhausted`.
+- Node 2 remained independent and verified 64 bytes.
+
+The timeout path clears the failed socket record in the transport implementation. This log verifies bounded failure reporting, while a separate post-failure socket-reuse test would provide stronger direct evidence of reuse.
+
+### Tests 5–9: Targeted Loss and Flow-Control Experiments
+
+The following scenarios were run during development with temporary, precisely targeted packet drops or receiver pauses.
+
+Their event logs are included with the development materials.
+
+The temporary source changes were removed from the ordinary build, so running `TestSim_Project3_Handshake.py` alone does not reproduce these forced losses.
+
+To rerun any forced-loss scenario, the corresponding test-only drop or pause instrumentation must be reinstated, the simulator rebuilt, and the same test driver rerun. Then restore the normal source and rebuild.
+
+| Required scenario | Temporary test setup and observed behavior | Historical evidence |
 |---|---|---|
-| Normal two-client regression | Node 1 and Node 2 established separate connections with Node 4, transferred 512 and 64 bytes, and both sides reached `CLOSED` | PASS |
-| Variable-size transfers | Node 4 verified 512 bytes on one socket and 64 bytes on another; an earlier 1,025-byte single-client test also passed | PASS |
-| Sliding-window DATA and cumulative ACKs | Multiple DATA segments transmitted before ACKs; receiver logged increasing `ack` values and advertised free space | PASS |
-| Lossy-network two-client regression | Under `lossy_noise.txt`, DATA retries and out-of-order rejections occurred; Node 4 verified all 512 and 64 bytes without reported mismatches | PASS |
-| Zero-window flow control | Pausing Node 4 reads filled its 128-byte buffer; `wnd=0`, `ZERO_WINDOW`, and `WINDOW_REOPENED` were observed; 1,025-byte transfer completed | PASS |
-| Lost window-reopening update | Read-triggered window updates were temporarily suppressed; repeated probes elicited the current window (`wnd=50`) and delivery resumed | PASS |
-| Lost initial SYN | First SYN from Node 1 ignored; client resent SYN and completed connection, transfer, and close | PASS |
-| Lost initial SYN-ACK | First SYN-ACK to Node 1 suppressed; SYN/SYN-ACK recovery completed connection, transfer, and close | PASS |
-| Lost final handshake ACK | Final ACK suppressed; server resent SYN-ACK, client recognized duplicate, resent final ACK, and both sides established | PASS |
-| Handshake retry exhaustion | All SYN packets from Node 1 ignored; exactly five retry attempts, then `handshake FAILED`; Node 2 still completed | PASS (intentional failure) |
-| DATA retry exhaustion | All Node 1 DATA ignored; outstanding segments retried five times, then `DATA_FAILED`; Node 2 still completed | PASS (intentional failure) |
-| FIN retry exhaustion | All Node 1 FIN packets ignored; five retries at the original FIN sequence number, then `FIN_FAILED`; Node 2 still completed | PASS (intentional failure) |
-| Final no-noise clean regression | Both clients established, Node 4 verified 64 and 512 bytes, all connections closed, and no temporary packet-drop hooks remained | PASS |
+| Selected DATA loss | At the Node 4 receiver, drop the first Node 1 DATA segment at sequence number 13. Observe `DATA_IGNORED`, `DATA_RETRY`, and final exact 1,025-byte verification | `project3_final_data_loss.log` |
+| Selected DATA ACK loss | Suppress the first Node 4 → Node 1 DATA acknowledgment with `ack=13`. A later cumulative ACK (`ack=24`) permits progress without duplicate application delivery | `project3_final_ack_loss.log` |
+| Receiver pause / zero window | Pause Node 4 application reads until its 128-byte receive buffer fills, observe `ZERO_WINDOW`, then resume and observe `WINDOW_REOPENED` and complete 1,025-byte delivery | `project3_flow_control_test.log` |
+| Lost reopening update | Suppress the initial window-reopening notification. Node 1 probes periodically, Node 4 responds with its current window, and transfer completes | `project3_window_probe_test.log` |
+| Lost SYN | Drop Node 1's first SYN at Node 4; retransmission recovers without creating duplicate connections | `project3_lost_syn_test.log` |
+| Lost SYN-ACK | Drop the first SYN-ACK from Node 4 to Node 1; handshake recovers | `project3_lost_synack_test.log` |
+| Lost final handshake ACK | Suppress Node 1's first final ACK; Node 4 retransmits SYN-ACK and Node 1 resends its final ACK | `project3_lost_final_ack_v3.log` |
+| Lost final close ACK | Suppress Node 1's first ACK to Node 4's FIN; Node 4 retries FIN, Node 1 acknowledges the duplicate, and both sides close | `project3_final_close_ack_loss.log` |
 
-### Representative Project 3 Logs
+Useful commands for examining saved results:
 
-| Log file | Evidence |
+```bash
+grep -E 'TEST_DROP_DATA|DATA_IGNORED|DATA_RETRY|TEST_PASS' project3_final_data_loss.log
+grep -E 'TEST_DROP_ACK|ACK_TX|TEST_PASS' project3_final_ack_loss.log | tail -30
+grep -E 'ZERO_WINDOW|WINDOW_REOPENED|TEST_PASS' project3_flow_control_test.log
+grep -E 'WINDOW_PROBE_TX|WINDOW_PROBE_RX|WINDOW_REOPENED|TEST_PASS' project3_window_probe_test.log | tail -35
+grep -E 'TEST_DROP_FIRST_SYN|TEST_PASS' project3_lost_syn_test.log
+grep -E 'TEST_DROP_FIRST_SYNACK|TEST_PASS' project3_lost_synack_test.log
+grep -E 'TEST_DROP_FIRST_FINAL_ACK|TEST_PASS' project3_lost_final_ack_v3.log
+grep -E 'TEST_DROP_FINAL_CLOSE_ACK|FIN_RETRY|DUPLICATE_FIN|entered CLOSED' project3_final_close_ack_loss.log
+```
+
+**Repeatability limitation:** These experimental scenarios are supported by saved logs, not by self-contained enabled test scripts in the normal submission snapshot.
+
+Fully reproducing each forced-loss run would require preserving the corresponding disabled-by-default test hook, test configuration, or a source patch per scenario and documenting how to activate it.
+
+No packet-loss hook is intentionally enabled in ordinary operation.
+
+### Tests 10–12: Retry Exhaustion — Intentional Failures
+
+Historical development tests deliberately suppressed every SYN, DATA, or FIN from one endpoint while a second connection continued independently.
+
+The retry timer stopped after five attempts and reported a bounded failure.
+
+These tests also require temporary targeted-drop instrumentation to reproduce; normal scripts do not intentionally fail.
+
+```bash
+grep -E 'TEST_DROP_ALL_SYN|retry [0-9]|handshake FAILED|TEST_PASS' project3_retry_limit_test.log
+grep -E 'DATA_RETRY|DATA_FAILED|TEST_PASS' project3_data_retry_limit_test.log
+grep -E 'FIN_RETRY|FIN_FAILED|TEST_PASS' project3_fin_retry_limit_test.log
+```
+
+### Final Clean-Source Verification
+
+```bash
+make clean
+make micaz sim
+
+python2 TestSim_Project3_Handshake.py > project3_final_submission.log
+
+grep -E 'ESTABLISHED|TEST_PASS|TEST_FAIL|DATA_FAILED|FIN_FAILED|handshake FAILED|entered CLOSED' project3_final_submission.log
+
+grep -n -E 'TEST_DROP_|testDropped|testDropFinalCloseAckOnce|p7DropFirst' lib/modules/TransportP.nc
+```
+
+The final `grep` should print nothing if those temporary test hooks remain absent.
+
+The normal compiled Project 3 source is the version to submit.
+
+## Project 3 Validation Summary
+
+| Category | Verified result |
 |---|---|
-| `project3_phase7_final.log` | Final normal two-client test; handshake, DATA/ACK, verification, and FIN states |
-| `project3_phase7_lossy_test.log` | Two-client transfer with DATA retransmissions under loss |
-| `project3_flow_control_test.log` | Receiver-buffer filling, zero window, reopening, and 1,025-byte verification |
-| `project3_window_probe_test.log` | Recovery using zero-window probes when normal reopening updates were suppressed |
-| `project3_lost_syn_test.log` | Lost SYN recovery |
-| `project3_lost_synack_test.log` | Lost SYN-ACK recovery |
-| `project3_lost_final_ack_v3.log` | Lost final handshake ACK recovery |
-| `project3_retry_limit_test.log` | Bounded handshake failure |
-| `project3_data_retry_limit_test.log` | Bounded DATA failure |
-| `project3_fin_retry_limit_test.log` | Bounded FIN failure |
+| Clean multi-hop transport | Two-client 512-byte and 64-byte transfers, four established endpoints, orderly closing |
+| Long baseline and short final segment | 1,025-byte transfer completed; 64-byte second client also completed |
+| Sliding-window transmission | Multiple DATA segments outstanding; cumulative ACK and retransmission logs |
+| Noisy routing | Both transfers completed using `lossy_noise.txt` |
+| Forced DATA loss and ACK loss | Recovery and correct 1,025-byte verification in targeted historical runs |
+| Flow control | Full 128-byte receive buffer, zero window, reopening, probe recovery |
+| Control-packet loss | SYN, SYN-ACK, final handshake ACK, and closing ACK recovery observed |
+| Resource exhaustion/failure | Unavailable listener triggers five retries and handshake failure; deliberate DATA and FIN retry exhaustion also logged |
 
-Some of these logs were created using temporary test instrumentation that is **not** present in the final working source. They document observed recovery behavior and should not be interpreted as commands that the normal test script recreates automatically.
+**Important evidence distinction:** A successful `TEST_PASS` checks byte contents. For completeness, compare the reported received total against the client's expected transfer length and confirm the appropriate `CLOSED` transitions.
+
+Saved forced-loss tests represent development evidence; the normal source does not contain their temporary drop rules.
+
+## Representative Logs
+
+| File | Evidence |
+|---|---|
+| `project3_final_submission.log` | Clean two-client 512/64-byte handshakes, successful delivery, graceful closing |
+| `project3_final_1025.log` | Baseline 1,025-byte transfer and independent 64-byte transfer |
+| `project3_phase7_lossy_test.log` | Noisy multi-hop transfer with recovery |
+| `project3_final_data_loss.log` | Selected DATA segment lost, recovery and correct delivery |
+| `project3_final_ack_loss.log` | Selected DATA ACK lost, cumulative-ACK recovery |
+| `project3_flow_control_test.log` | Receive-buffer pressure, zero window and reopening |
+| `project3_window_probe_test.log` | Lost window-update recovery using probes |
+| `project3_lost_syn_test.log` | First SYN loss and handshake recovery |
+| `project3_lost_synack_test.log` | First SYN-ACK loss and handshake recovery |
+| `project3_lost_final_ack_v3.log` | Final handshake ACK loss and recovery |
+| `project3_final_close_ack_loss.log` | Lost final closing ACK, duplicate FIN handling |
+| `project3_final_no_listener.log` | Unavailable listener, bounded failure, second client passes |
+| `project3_retry_limit_test.log` | Intentional SYN retry exhaustion |
+| `project3_data_retry_limit_test.log` | Intentional DATA retry exhaustion |
+| `project3_fin_retry_limit_test.log` | Intentional FIN retry exhaustion |
+
+Only representative logs are needed in the hand-in archive; development logs and backups can remain archived outside the submission copy.
 
 ## Implementation Tradeoffs and Limitations
 
 ### Bounded Memory and Connection Count
 
-TinyOS uses fixed-size storage: four socket records per node and 128-byte send and receive buffers for each connection. These limits bound memory consumption but also limit concurrency and queued data.
+TinyOS uses fixed-size storage: four socket records per node and 128-byte send and receive buffers for each connection.
+
+These limits bound memory consumption but also limit concurrency and queued data.
 
 ### In-Order Receiver and Go-Back-N Retransmission
 
-The receiver accepts only the next expected DATA sequence number instead of buffering arbitrary out-of-order segments. This simplifies the receiver but can trigger duplicate ACKs and retransmission of several outstanding segments after loss.
+The receiver accepts only the next expected DATA sequence number instead of buffering arbitrary out-of-order segments.
+
+This simplifies the receiver but can trigger duplicate ACKs and retransmission of several outstanding segments after loss.
 
 ### Timeout-Based Reliability
 
-The transport uses fixed 10-second retransmission timeouts rather than a dynamically estimated round-trip timeout. The per-socket retry limit prevents unlimited retransmissions but can terminate a connection on a persistently unreliable path.
+The transport uses fixed 10-second retransmission timeouts rather than a dynamically estimated round-trip timeout.
+
+The per-socket retry limit prevents unlimited retransmissions but can terminate a connection on a persistently unreliable path.
 
 ### Sequence-Number Range
 
-Transport sequence numbers are 16-bit values. The current implementation includes a no-wrap-range guard in receive processing rather than implementing general sequence-number wraparound support for indefinitely long transfers.
+Transport sequence numbers are 16-bit values.
+
+The current implementation includes a no-wrap-range guard in receive processing rather than implementing general sequence-number wraparound support for indefinitely long transfers.
 
 ### Flow Control Versus Congestion Control
 
-Receiver flow control protects the destination's application buffer. It is **not** network congestion control. The optional congestion-control extension (for example, slow start and congestion avoidance) is outside this implementation's scope.
+Receiver flow control protects the destination's application buffer. It is **not** network congestion control.
+
+The optional congestion-control extension, such as slow start and congestion avoidance, is outside this implementation's scope.
 
 ### Application Verification
 
-The test application generates a deterministic byte pattern and checks it per receiving socket. The server reports success after FIN and after draining the currently available receive data. Because the server is not independently given the client's requested transfer length, the observed byte total must be compared with the request to verify completeness.
+The test application generates a deterministic byte pattern and checks it per receiving socket.
 
-## Project 3 Documentation and Submission Notes
+The server reports success after FIN and after draining the currently available receive data.
 
-The repository retains Project 1 and Project 2 functionality because Project 3 builds on their forwarding and routing components. Keep the Makefile, source directory structure, simulation scripts, topology files, and noise traces together so the test can be rerun.
+Because the server is not independently given the client's requested transfer length, the observed byte total must be compared with the request to verify completeness.
 
-**Submission requirements still to confirm from the Project 3 assignment:** the exact required filenames, whether a one-page transport design PDF and separate written discussion answers are required, and the requested archive format. Project 2's submission instructions above refer to Project 2 only and should not be treated as verified Project 3 instructions.
+## Project 3 Documentation and Submission
+
+Project 3 builds upon the existing Project 1 and Project 2 network stack.
+
+Preserve the cumulative source, Makefile, simulation generator/consumer, and topology and noise dependencies; do not submit only the transport module.
+
+Project 4 code belongs in the separate Project 4 version/branch, not in this Project 3 submission snapshot.
+
+**CatCourses hand-in:** One ZIP archive, named `Student1-Student2-proj3.zip` or an equivalent team-based filename, containing:
+
+1. Complete Project 1–3 source and build files, including `Node.nc`, `NodeC.nc`, `includes/`, `lib/`, routing and forwarding components, `Makefile`, and necessary support files.
+2. The Python 2/TOSSIM test generator and consumer, working Project 3 driver scripts, necessary topology/noise inputs, and repeatability details.
+3. This `README.md`, with implementation details, helper signatures, build/run instructions, fixed capacities and timer constants, 16-bit sequence-range limitations, validation commands, and concise expected/observed results.
+4. **`Project 3 Transport design.pdf`** — The one-page connection-state, packet, ACK/retry, window, and cleanup design overview. The assignment also asks this page to explain preparation for Project 4's socket interface.
+5. **`Project 3 Questions.pdf`** — Concise answers to all six Project 3 discussion questions. A separate PDF is allowed; alternatively, the answers can be appended after the one-page design section of a combined PDF.
+6. Representative log files or a concise results summary for the required tests.
+
+Do not accidentally submit a Project 4 working tree in place of this Project 3 snapshot.
+
+Keep archived development logs/backups and `.git/`, generated `.pyc` files, and `simbuild/` compiled products out of the clean submission ZIP unless your TA explicitly requests them.
+
+Test the packaged snapshot before submitting.
+
+### Preparation for Project 4
+
+The Project 3 per-connection `socket_store_t`, transport `socket()` / `bind()` / `listen()` / `connect()` / `write()` / `read()` / `close()` operations, independent receive/send buffers, and `Transport.connected()` event provide the foundation for the subsequent stream-socket layer.
+
+Project 4 adds application-level `accept()` semantics, distinct error/EOF reporting, partial I/O, echo handling, and concurrent endpoint demonstrations.
+
+Those additions are not required as code in the Project 3 submission.
 
 ## Project 3 Conclusion
 
-Project 3 adds a reliable transport layer above the previously implemented multihop routing and IP forwarding stack. Successful TOSSIM tests demonstrated independent simultaneous connections, correct transfer lengths, cumulative acknowledgments, sliding-window DATA, receiver flow control, zero-window recovery, retransmissions under packet loss, bounded failure handling, and orderly FIN closing. Congestion-control extra credit is intentionally excluded.
+Project 3 adds a reliable transport layer above the previously implemented multihop routing and IP forwarding stack.
+
+Successful TOSSIM tests demonstrated independent simultaneous connections, correct transfer lengths, cumulative acknowledgments, sliding-window DATA, receiver flow control, zero-window recovery, retransmissions under packet loss, bounded failure handling, and orderly FIN closing.
+
+Congestion-control extra credit is intentionally excluded.
