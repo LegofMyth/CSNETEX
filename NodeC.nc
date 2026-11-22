@@ -70,4 +70,8 @@ implementation {
     components new TimerMilliC() as Project3TestTimer;
     Node.Project3TestTimer -> Project3TestTimer;
 
+    // Project 4: Independent application timer.
+    components new TimerMilliC() as Project4AppTimer;
+    Node.Project4AppTimer -> Project4AppTimer;
+
 }

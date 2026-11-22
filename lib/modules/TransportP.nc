@@ -119,6 +119,7 @@ implementation {
         socket_t listener = NULL_SOCKET;
         socket_t fd = NULL_SOCKET;
         socket_store_t *conn;
+        uint8_t pendingCount = 0;
 
         // Check whether this connection already exists.
         for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
@@ -156,6 +157,25 @@ implementation {
             return FAIL;
         }
 
+        // Project 4: Count connections waiting for acceptance.
+        // Include handshakes in progress and completed handshakes.
+        for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
+            if (sockets[i].inUse &&
+                sockets[i].listenerFd == listener &&
+                (sockets[i].acceptState == ACCEPT_HANDSHAKING ||
+                 sockets[i].acceptState == ACCEPT_READY)) {
+                pendingCount++;
+            }
+        }
+
+        // Do not exceed the listener's pending connection capacity.
+        if (pendingCount >= SOCKET_ACCEPT_BACKLOG) {
+            dbg(GENERAL_CHANNEL,
+                "Node %d listener %d backlog full\n",
+                TOS_NODE_ID, listener);
+            return FAIL;
+        }
+
         // Find a free socket for the new connection.
         for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
             if (!sockets[i].inUse) {
@@ -174,6 +194,10 @@ implementation {
 
         conn->inUse = 1;
         conn->state = SYN_RCVD;
+
+        // Project 4: Remember the listener and pending acceptance.
+        conn->listenerFd = listener;
+        conn->acceptState = ACCEPT_HANDSHAKING;
 
         conn->local.addr = TOS_NODE_ID;
         conn->local.port = tcp->destPort;
@@ -920,6 +944,10 @@ implementation {
                 conn->peerWindow = tcp.window;
                 conn->state = ESTABLISHED;
 
+                // Project 4: Handshake completed.
+                // The server application can now accept this connection.
+                conn->acceptState = ACCEPT_READY;
+
                 dbg(GENERAL_CHANNEL,
                     "Node %d received final ACK from %d\n",
                     TOS_NODE_ID, packet->src);
@@ -959,30 +987,88 @@ implementation {
         return NULL_SOCKET;
     }
 
-    command error_t Transport.bind(socket_t fd, socket_addr_t *addr) {
+    // command error_t Transport.bind(socket_t fd, socket_addr_t *addr) {
 
-        // Reject invalid sockets or addresses.
+    //     // Reject invalid sockets or addresses.
+    //     if (fd >= MAX_NUM_OF_SOCKETS ||
+    //         !sockets[fd].inUse ||
+    //         addr == NULL) {
+    //         return FAIL;
+    //     }
+
+    //     // Save this socket's local address and port.
+    //     sockets[fd].local = *addr;
+
+    //     return SUCCESS;
+    // }
+
+    // project 4: Bind only to this node and a valid application port.
+    command error_t Transport.bind(socket_t fd, socket_addr_t *addr) {
+        uint8_t i;
+
+        // Reject invalid, unallocated, or already-bound sockets.
         if (fd >= MAX_NUM_OF_SOCKETS ||
             !sockets[fd].inUse ||
+            sockets[fd].state != CLOSED ||
+            sockets[fd].isBound ||
             addr == NULL) {
             return FAIL;
         }
 
-        // Save this socket's local address and port.
-        sockets[fd].local = *addr;
-
-        return SUCCESS;
-    }
-
-    command error_t Transport.listen(socket_t fd) {
-
-        // Only allocated, closed sockets can listen.
-        if (fd >= MAX_NUM_OF_SOCKETS ||
-            !sockets[fd].inUse ||
-            sockets[fd].state != CLOSED) {
+        // Bind only to this node and a valid application port.
+        // Port 0 is reserved; ROOT_SOCKET_PORT is 255.
+        if (addr->addr != TOS_NODE_ID ||
+            addr->port == 0 ||
+            addr->port == ROOT_SOCKET_PORT) {
             return FAIL;
         }
 
+        // Reject another explicit bind to an occupied local port.
+        for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
+            if (i != fd &&
+                sockets[i].inUse &&
+                sockets[i].local.addr == addr->addr &&
+                sockets[i].local.port == addr->port) {
+                return FAIL;
+            }
+        }
+
+        // Save the socket's local endpoint.
+        sockets[fd].local = *addr;
+        sockets[fd].isBound = 1;
+
+        return SUCCESS;
+    }
+    // project 3
+    // command error_t Transport.listen(socket_t fd) {
+
+    //     // Only allocated, closed sockets can listen.
+    //     if (fd >= MAX_NUM_OF_SOCKETS ||
+    //         !sockets[fd].inUse ||
+    //         sockets[fd].state != CLOSED) {
+    //         return FAIL;
+    //     }
+
+    //     sockets[fd].state = LISTEN;
+
+    //     // Start checking connection timeouts.
+    //     call RetryTimer.startPeriodic(TRANSPORT_RETRY_INTERVAL);
+
+    //     return SUCCESS;
+    // }
+        // project 4: Listen only on this node and a valid application port.
+        command error_t Transport.listen(socket_t fd) {
+
+        // Only allocated, bound, closed sockets can listen.
+        if (fd >= MAX_NUM_OF_SOCKETS ||
+            !sockets[fd].inUse ||
+            !sockets[fd].isBound ||
+            sockets[fd].state != CLOSED ||
+            sockets[fd].local.addr != TOS_NODE_ID) {
+            return FAIL;
+        }
+
+        // The socket is now listening for incoming connections.
         sockets[fd].state = LISTEN;
 
         // Start checking connection timeouts.
@@ -992,7 +1078,38 @@ implementation {
     }
 
     command socket_t Transport.accept(socket_t fd) {
-        // Connection acceptance comes with SYN handling.
+        uint8_t i;
+
+        // Only a valid listening socket can accept connections.
+        if (fd >= MAX_NUM_OF_SOCKETS ||
+            !sockets[fd].inUse ||
+            sockets[fd].state != LISTEN) {
+            return NULL_SOCKET;
+        }
+
+        // Find a completed connection belonging to this listener.
+        for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
+            if (sockets[i].inUse &&
+                sockets[i].listenerFd == fd &&
+                sockets[i].acceptState == ACCEPT_READY &&
+                sockets[i].state == ESTABLISHED) {
+
+                // Return this connection only once.
+                sockets[i].acceptState = ACCEPTED;
+
+                dbg(GENERAL_CHANNEL,
+                    "Node %d ACCEPT listener=%d socket=%d remote=%d port=%d\n",
+                    TOS_NODE_ID,
+                    fd,
+                    i,
+                    sockets[i].remote.addr,
+                    sockets[i].remote.port);
+
+                return i;
+            }
+        }
+
+        // No completed connection is waiting to be accepted.
         return NULL_SOCKET;
     }
 
@@ -1012,6 +1129,7 @@ implementation {
 
         // Only an allocated, bound, closed socket can connect.
         if (!conn->inUse ||
+            !conn->isBound || // project 4: must be bound before connecting
             conn->state != CLOSED || // Allocated but not yet connected
             conn->local.addr != TOS_NODE_ID) {
             return FAIL;
@@ -1470,7 +1588,7 @@ implementation {
 
             return accepted;
     }
-
+    // consumes bytes from the receive buffer and frees space for incoming data
     command uint16_t Transport.read(
         socket_t fd,
         uint8_t *buff,

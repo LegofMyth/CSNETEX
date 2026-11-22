@@ -17,6 +17,11 @@ class TestSim:
     CMD_TEST_CLIENT = 4
     CMD_TEST_SERVER = 5
 
+    # Project 4 stream socket commands.
+    CMD_STREAM_SERVER = 10
+    CMD_STREAM_CLIENT = 11
+    CMD_STREAM_START = 12
+
     # CHANNELS - see includes/channels.h
     COMMAND_CHANNEL="command";
     GENERAL_CHANNEL="general";
@@ -158,6 +163,47 @@ class TestSim:
         self.sendCMD(
             self.CMD_TEST_CLIENT,
             clientAddress,
+            payload
+        )
+
+        # PROJECT 4: Start a stream echo server.
+    def cmdStreamServer(self, serverNode, listenPort):
+        payload = chr(listenPort)
+
+        self.sendCMD(
+            self.CMD_STREAM_SERVER,
+            serverNode,
+            payload
+        )
+
+    # PROJECT 4: Prepare an independent stream client.
+    def cmdStreamClient(self, clientNode, localPort,
+                        serverNode, serverPort, tag):
+
+        # Client's local port.
+        payload = chr(localPort)
+
+        # Server's 16-bit node address.
+        payload += chr((serverNode >> 8) & 0xFF)
+        payload += chr(serverNode & 0xFF)
+
+        # Server port and connection tag.
+        payload += chr(serverPort)
+        payload += chr(tag)
+
+        self.sendCMD(
+            self.CMD_STREAM_CLIENT,
+            clientNode,
+            payload
+        )
+
+    # PROJECT 4: Start a prepared client transfer.
+    def cmdStreamStart(self, clientNode, localPort):
+        payload = chr(localPort)
+
+        self.sendCMD(
+            self.CMD_STREAM_START,
+            clientNode,
             payload
         )
 

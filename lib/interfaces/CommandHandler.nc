@@ -21,4 +21,16 @@ interface CommandHandler{
 
    event void setAppServer();
    event void setAppClient();
+
+      // Project 4: Stream socket application commands.
+   event void setStreamServer(uint8_t listenPort);
+
+   event void setStreamClient(
+      uint8_t localPort,
+      uint16_t serverNode,
+      uint8_t serverPort,
+      uint8_t tag
+   );
+
+   event void setStreamStart(uint8_t localPort);
 }

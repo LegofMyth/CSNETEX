@@ -4,6 +4,7 @@
 enum {
     // Four slots allow a listener and multiple connections.
     MAX_NUM_OF_SOCKETS = 4,
+    SOCKET_ACCEPT_BACKLOG = 2, //project 4: Maximum number of pending connections for a listener.
     ROOT_SOCKET_ADDR = 255,
     ROOT_SOCKET_PORT = 255,
     SOCKET_BUFFER_SIZE = 128,
@@ -34,14 +35,29 @@ typedef nx_struct socket_addr_t {
     nx_uint16_t addr;
 } socket_addr_t;
 
+// Project 4
+// Track whether an incoming connection has been accepted.
+enum socket_accept_state {
+    ACCEPT_NONE,
+    ACCEPT_HANDSHAKING,
+    ACCEPT_READY,
+    ACCEPTED
+};
+
 // Store the state of one independent connection.
 typedef struct socket_store_t {
     uint8_t inUse;
+    uint8_t isBound;// project 4: Track whether the socket has been bound to a port.
     enum socket_state state;
 
     // Identify both connection endpoints.
     socket_addr_t local;
     socket_addr_t remote;
+    
+    // Project 4: Track the listener that owns this connection.
+    socket_t listenerFd;
+    // Project 4: Track whether accept() has returned this connection.
+    uint8_t acceptState;
 
     // Each connection has separate data buffers.
     uint8_t sendBuff[SOCKET_BUFFER_SIZE];

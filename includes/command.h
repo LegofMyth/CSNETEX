@@ -17,7 +17,12 @@ enum{
 	CMD_TEST_CLIENT=4,
 	CMD_TEST_SERVER=5,
 	CMD_KILL=6,
-	CMD_ERROR=9
+	CMD_ERROR=9,
+
+	// Project 4: Stream socket application commands.
+    CMD_STREAM_SERVER=10,
+    CMD_STREAM_CLIENT=11,
+    CMD_STREAM_START=12
 };
 
 enum{

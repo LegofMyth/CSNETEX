@@ -96,6 +96,35 @@ implementation{
                 signal CommandHandler.setTestServer(buff[0]);
                 break;
 
+                        // Project 4: Start a stream echo server.
+            case CMD_STREAM_SERVER:
+                dbg(COMMAND_CHANNEL,
+                    "Command Type: Stream Server\n");
+
+                signal CommandHandler.setStreamServer(buff[0]);
+                break;
+
+            // Project 4: Prepare a stream client connection.
+            case CMD_STREAM_CLIENT:
+                dbg(COMMAND_CHANNEL,
+                    "Command Type: Stream Client\n");
+
+                signal CommandHandler.setStreamClient(
+                    buff[0],
+                    ((uint16_t)buff[1] << 8) | buff[2],
+                    buff[3],
+                    buff[4]
+                );
+                break;
+
+            // Project 4: Begin a prepared client's transfer.
+            case CMD_STREAM_START:
+                dbg(COMMAND_CHANNEL,
+                    "Command Type: Stream Start\n");
+
+                signal CommandHandler.setStreamStart(buff[0]);
+                break;
+
             default:
                 dbg(COMMAND_CHANNEL, "CMD_ERROR: \"%d\" does not match any known commands.\n", msg->id);
                 break;

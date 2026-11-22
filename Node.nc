@@ -38,6 +38,9 @@ module Node{
    uses interface Transport;
 
    uses interface Timer<TMilli> as Project3TestTimer;
+
+   // Project 4: Periodically service stream sockets.
+   uses interface Timer<TMilli> as Project4AppTimer;
 }
 
 implementation{
@@ -73,6 +76,92 @@ implementation{
     // Track server closing separately for each connection.
     uint8_t p3ServerClosePending[MAX_NUM_OF_SOCKETS] = {0};
     uint8_t p3ServerFinSent[MAX_NUM_OF_SOCKETS] = {0};
+
+      // Project 3: Remember whether this node started a test server.
+      uint8_t p3ServerEnabled = 0;
+
+       // PROJECT 4: Stream echo application settings.
+   enum {
+       P4_MESSAGE_LENGTH = 256,
+       P4_WRITE_CHUNK = 31,
+       P4_READ_CHUNK = 19,
+       P4_ECHO_CHUNK = 32,
+       P4_TIMER_INTERVAL = 250
+   };
+
+   // Independent application state for each client socket.
+   typedef struct {
+       uint8_t active;
+       uint8_t connected;
+       uint8_t started;
+       uint8_t closeStarted;
+       uint8_t tag;
+
+       uint8_t localPort;
+       uint16_t remoteNode;
+       uint8_t remotePort;
+
+       uint16_t bytesQueued;
+       uint16_t bytesVerified;
+       uint8_t echoFailed;
+   } p4_client_state_t;
+
+   // Independent application state for each accepted server socket.
+   typedef struct {
+       uint8_t active;
+       uint8_t paused;
+       uint8_t peerClosed;
+       uint8_t closeStarted;
+
+       uint8_t pending[P4_ECHO_CHUNK];
+       uint8_t pendingLength;
+       uint8_t pendingOffset;
+
+       uint16_t bytesReceived;
+       uint16_t bytesEchoQueued;
+   } p4_server_state_t;
+
+   // Project 4: One listener and separate per-socket records.
+   socket_t p4ListenerFd = NULL_SOCKET;
+
+   p4_client_state_t p4Clients[MAX_NUM_OF_SOCKETS] = {0};
+   p4_server_state_t p4Servers[MAX_NUM_OF_SOCKETS] = {0};
+
+   // Project 4: Generate one expected message byte.
+   // Format: T + two hexadecimal tag digits + ':' +
+   // printable letters + final newline.
+   uint8_t p4MessageByte(uint8_t tag, uint16_t position) {
+       uint8_t digit;
+
+       if (position == 0) {
+           return 'T';
+       }
+
+       if (position == 1 || position == 2) {
+           if (position == 1) {
+               digit = (tag >> 4) & 0x0F;
+           }
+           else {
+               digit = tag & 0x0F;
+           }
+
+           if (digit < 10) {
+               return '0' + digit;
+           }
+
+           return 'A' + (digit - 10);
+       }
+
+       if (position == 3) {
+           return ':';
+       }
+
+       if (position == P4_MESSAGE_LENGTH - 1) {
+           return '\n';
+       }
+
+       return 'A' + ((position - 4 + tag) % 26);
+   }
 
    // Unique sequence number for outgoing pings.
    uint16_t pingSequence = 0;
@@ -293,6 +382,8 @@ implementation{
       dbg(GENERAL_CHANNEL,
           "Node %d SERVER LISTENING port=%d socket=%d\n",
           TOS_NODE_ID, listenPort, fd);
+      // Enable the Project 3 test application on this node.
+      p3ServerEnabled = 1;
    }
 
    event void CommandHandler.setTestClient(
@@ -355,6 +446,177 @@ implementation{
 
    event void CommandHandler.setAppClient(){}
 
+      // Project 4: Start a stream echo server.
+   event void CommandHandler.setStreamServer(uint8_t listenPort) {
+       socket_t fd;
+       socket_addr_t local;
+
+       // Prevent creating a second listener on this node.
+       if (p4ListenerFd != NULL_SOCKET) {
+           dbg(GENERAL_CHANNEL,
+               "Node %d P4_SERVER_ALREADY_RUNNING fd=%d\n",
+               TOS_NODE_ID, p4ListenerFd);
+           return;
+       }
+
+       // Allocate a socket for the server.
+       fd = call Transport.socket();
+
+       if (fd == NULL_SOCKET) {
+           dbg(GENERAL_CHANNEL,
+               "Node %d P4_SERVER_NO_SOCKET\n",
+               TOS_NODE_ID);
+           return;
+       }
+
+       // Bind the socket to this node and listening port.
+       local.addr = TOS_NODE_ID;
+       local.port = listenPort;
+
+       if (call Transport.bind(fd, &local) != SUCCESS) {
+           dbg(GENERAL_CHANNEL,
+               "Node %d P4_SERVER_BIND_FAILED port=%d\n",
+               TOS_NODE_ID, listenPort);
+
+           call Transport.release(fd);
+           return;
+       }
+
+       // Start accepting incoming connections.
+       if (call Transport.listen(fd) != SUCCESS) {
+           dbg(GENERAL_CHANNEL,
+               "Node %d P4_SERVER_LISTEN_FAILED port=%d\n",
+               TOS_NODE_ID, listenPort);
+
+           call Transport.release(fd);
+           return;
+       }
+
+       // Remember the listening descriptor.
+       p4ListenerFd = fd;
+
+       // Begin periodic Project 4 application processing.
+       call Project4AppTimer.startPeriodic(P4_TIMER_INTERVAL);
+
+       dbg(GENERAL_CHANNEL,
+           "Node %d P4_SERVER_LISTENING fd=%d port=%d\n",
+           TOS_NODE_ID, fd, listenPort);
+   }
+
+      // Project 4: Prepare an independent stream client.
+   event void CommandHandler.setStreamClient(
+       uint8_t localPort,
+       uint16_t serverNode,
+       uint8_t serverPort,
+       uint8_t tag
+   ) {
+       socket_t fd;
+       socket_addr_t local;
+       socket_addr_t remote;
+
+       // Allocate an independent socket for this client.
+       fd = call Transport.socket();
+
+       if (fd == NULL_SOCKET) {
+           dbg(GENERAL_CHANNEL,
+               "Node %d P4_CLIENT_NO_SOCKET\n",
+               TOS_NODE_ID);
+           return;
+       }
+
+       // Prepare local and remote endpoints.
+       local.addr = TOS_NODE_ID;
+       local.port = localPort;
+
+       remote.addr = serverNode;
+       remote.port = serverPort;
+
+       // Every client connection must have a bound local port.
+       if (call Transport.bind(fd, &local) != SUCCESS) {
+           dbg(GENERAL_CHANNEL,
+               "Node %d P4_CLIENT_BIND_FAILED port=%d\n",
+               TOS_NODE_ID, localPort);
+
+           call Transport.release(fd);
+           return;
+       }
+
+       // Initialize this client's independent application record.
+       memset(&p4Clients[fd], 0, sizeof(p4_client_state_t));
+
+       p4Clients[fd].active = 1;
+       p4Clients[fd].localPort = localPort;
+       p4Clients[fd].remoteNode = serverNode;
+       p4Clients[fd].remotePort = serverPort;
+       p4Clients[fd].tag = tag;
+
+       // Begin the asynchronous three-way handshake.
+       if (call Transport.connect(fd, &remote) != SUCCESS) {
+           dbg(GENERAL_CHANNEL,
+               "Node %d P4_CLIENT_CONNECT_FAILED fd=%d\n",
+               TOS_NODE_ID, fd);
+
+           memset(&p4Clients[fd], 0, sizeof(p4_client_state_t));
+           call Transport.release(fd);
+           return;
+       }
+
+       // Start the application timer for future client processing.
+       call Project4AppTimer.startPeriodic(P4_TIMER_INTERVAL);
+
+       dbg(GENERAL_CHANNEL,
+           "Node %d P4_CLIENT_CONNECTING fd=%d local=%d remote=%d:%d tag=%d\n",
+           TOS_NODE_ID,
+           fd,
+           localPort,
+           serverNode,
+           serverPort,
+           tag);
+   }
+
+   // Project 4: Start a prepared client's DATA transfer.
+   event void CommandHandler.setStreamStart(uint8_t localPort) {
+       socket_t fd;
+
+       // Find the Project 4 client using this local port.
+       for (fd = 0; fd < MAX_NUM_OF_SOCKETS; fd++) {
+
+           if (!p4Clients[fd].active ||
+               p4Clients[fd].localPort != localPort) {
+               continue;
+           }
+
+           // Do not start sending before the handshake finishes.
+           if (!p4Clients[fd].connected) {
+               dbg(GENERAL_CHANNEL,
+                   "Node %d P4_CLIENT_NOT_READY fd=%d port=%d\n",
+                   TOS_NODE_ID, fd, localPort);
+               return;
+           }
+
+           // Ignore duplicate start commands.
+           if (p4Clients[fd].started) {
+               return;
+           }
+
+           // Allow this specific client to begin sending.
+           p4Clients[fd].started = 1;
+
+           dbg(GENERAL_CHANNEL,
+               "Node %d P4_CLIENT_STARTED fd=%d port=%d tag=%d\n",
+               TOS_NODE_ID,
+               fd,
+               localPort,
+               p4Clients[fd].tag);
+
+           return;
+       }
+
+       dbg(GENERAL_CHANNEL,
+           "Node %d P4_CLIENT_START_NOT_FOUND port=%d\n",
+           TOS_NODE_ID, localPort);
+   }
+
    // fill in packet header
    void makePack(pack *Package, uint16_t src, uint16_t dest, uint16_t TTL, uint16_t protocol, uint16_t seq, uint8_t* payload, uint8_t length){
       Package->src = src;
@@ -377,9 +639,42 @@ implementation{
           p3ClientReady = 1;
       }
 
-      // Start checking for outgoing and incoming application data.
-      call Project3TestTimer.startPeriodic(500);
+            // Project 4: Mark this specific client as connected.
+      if (fd < MAX_NUM_OF_SOCKETS &&
+          p4Clients[fd].active) {
+
+          p4Clients[fd].connected = 1;
+
+          dbg(GENERAL_CHANNEL,
+              "Node %d P4_CLIENT_ESTABLISHED fd=%d local=%d remote=%d:%d tag=%d\n",
+              TOS_NODE_ID,
+              fd,
+              p4Clients[fd].localPort,
+              p4Clients[fd].remoteNode,
+              p4Clients[fd].remotePort,
+              p4Clients[fd].tag);
+      }
+
+      // Only start the Project 3 test timer for Project 3 demos.
+      if (p3ServerEnabled || fd == p3ClientFd) {
+          call Project3TestTimer.startPeriodic(500);
+      }
    }
+
+   // event void Transport.peerClosed(socket_t fd) {
+
+   //     // Reject invalid socket numbers.
+   //     if (fd >= MAX_NUM_OF_SOCKETS) {
+   //         return;
+   //     }
+
+   //     // Remember which connection received FIN.
+   //     p3ServerClosePending[fd] = 1;
+
+   //     dbg(GENERAL_CHANNEL,
+   //         "Node %d socket %d PEER_CLOSE_REQUESTED\n",
+   //         TOS_NODE_ID, fd);
+   // }
 
    event void Transport.peerClosed(socket_t fd) {
 
@@ -388,13 +683,320 @@ implementation{
            return;
        }
 
-       // Remember which connection received FIN.
+       // Project 4: An accepted server connection received FIN.
+       if (p4Servers[fd].active) {
+
+           p4Servers[fd].peerClosed = 1;
+
+           dbg(GENERAL_CHANNEL,
+               "Node %d P4_SERVER_PEER_CLOSED fd=%d\n",
+               TOS_NODE_ID, fd);
+
+           return;
+       }
+
+       // Project 4: Handle a client-side FIN separately.
+       if (p4Clients[fd].active) {
+
+           dbg(GENERAL_CHANNEL,
+               "Node %d P4_CLIENT_PEER_CLOSED fd=%d\n",
+               TOS_NODE_ID, fd);
+
+           return;
+       }
+
+       // Project 3: Remember which connection received FIN.
        p3ServerClosePending[fd] = 1;
 
        dbg(GENERAL_CHANNEL,
            "Node %d socket %d PEER_CLOSE_REQUESTED\n",
            TOS_NODE_ID, fd);
    }
+
+   // Project 4: Periodically service all stream sockets.
+   event void Project4AppTimer.fired() {
+       socket_t fd;
+       uint16_t received;
+       uint16_t offered;
+       uint16_t written;
+       uint8_t i;
+       uint8_t messageBytes[P4_WRITE_CHUNK];
+
+       // A server may accept one completed connection per tick.
+       if (p4ListenerFd != NULL_SOCKET) {
+
+           fd = call Transport.accept(p4ListenerFd);
+
+           if (fd != NULL_SOCKET && fd < MAX_NUM_OF_SOCKETS) {
+
+               // Initialize this accepted connection's state.
+               memset(&p4Servers[fd], 0,
+                      sizeof(p4_server_state_t));
+
+               p4Servers[fd].active = 1;
+
+               dbg(GENERAL_CHANNEL,
+                   "Node %d P4_SERVER_ACCEPTED listener=%d fd=%d\n",
+                   TOS_NODE_ID,
+                   p4ListenerFd,
+                   fd);
+           }
+       }
+
+       // Project 4: Echo pending DATA on its original connection.
+       for (fd = 0; fd < MAX_NUM_OF_SOCKETS; fd++) {
+
+           if (!p4Servers[fd].active ||
+               p4Servers[fd].pendingLength == 0) {
+               continue;
+           }
+
+           // Offer only the bytes not yet accepted by write().
+           offered = p4Servers[fd].pendingLength -
+                     p4Servers[fd].pendingOffset;
+
+           written = call Transport.write(
+               fd,
+               &p4Servers[fd].pending[p4Servers[fd].pendingOffset],
+               offered
+           );
+
+           if (written > 0) {
+
+               // Advance only by bytes successfully queued.
+               p4Servers[fd].pendingOffset += written;
+               p4Servers[fd].bytesEchoQueued += written;
+
+               dbg(GENERAL_CHANNEL,
+                   "Node %d P4_SERVER_ECHO fd=%d accepted=%u total=%u\n",
+                   TOS_NODE_ID,
+                   fd,
+                   (unsigned int)written,
+                   (unsigned int)p4Servers[fd].bytesEchoQueued);
+           }
+
+           // All bytes from this chunk have been queued.
+           if (p4Servers[fd].pendingOffset ==
+               p4Servers[fd].pendingLength) {
+
+               p4Servers[fd].pendingLength = 0;
+               p4Servers[fd].pendingOffset = 0;
+           }
+       }
+
+              // Project 4: Read DATA independently from accepted sockets.
+       for (fd = 0; fd < MAX_NUM_OF_SOCKETS; fd++) {
+
+           // Only service active, unpaused server connections.
+           if (!p4Servers[fd].active ||
+               p4Servers[fd].paused) {
+               continue;
+           }
+
+           // Do not overwrite bytes waiting to be echoed.
+           if (p4Servers[fd].pendingLength > 0) {
+               continue;
+           }
+
+           // Read up to 19 bytes into this socket's pending buffer.
+           received = call Transport.read(
+               fd,
+               p4Servers[fd].pending,
+               P4_READ_CHUNK
+           );
+
+           if (received > 0) {
+
+               // Retain these bytes until the echo is queued.
+               p4Servers[fd].pendingLength = (uint8_t)received;
+               p4Servers[fd].pendingOffset = 0;
+
+               // Track bytes received on this connection.
+               p4Servers[fd].bytesReceived += received;
+
+               dbg(GENERAL_CHANNEL,
+                   "Node %d P4_SERVER_READ fd=%d bytes=%u total=%u\n",
+                   TOS_NODE_ID,
+                   fd,
+                   (unsigned int)received,
+                   (unsigned int)p4Servers[fd].bytesReceived);
+           }
+       }
+
+         // Project 4: Close server sockets after finishing their echoes.
+       for (fd = 0; fd < MAX_NUM_OF_SOCKETS; fd++) {
+
+           if (!p4Servers[fd].active ||
+               !p4Servers[fd].peerClosed ||
+               p4Servers[fd].closeStarted ||
+               p4Servers[fd].pendingLength > 0 ||
+               p4Servers[fd].bytesEchoQueued !=
+                   p4Servers[fd].bytesReceived) {
+               continue;
+           }
+
+           // Gracefully close only this accepted connection.
+           if (call Transport.close(fd) == SUCCESS) {
+
+               p4Servers[fd].closeStarted = 1;
+
+               dbg(GENERAL_CHANNEL,
+                   "Node %d P4_SERVER_CLOSE_STARTED fd=%d received=%u echoed=%u\n",
+                   TOS_NODE_ID,
+                   fd,
+                   (unsigned int)p4Servers[fd].bytesReceived,
+                   (unsigned int)p4Servers[fd].bytesEchoQueued);
+           }
+       }
+      // Project 4: Send one chunk from each started client.
+       for (fd = 0; fd < MAX_NUM_OF_SOCKETS; fd++) {
+
+           if (!p4Clients[fd].active ||
+               !p4Clients[fd].connected ||
+               !p4Clients[fd].started ||
+               p4Clients[fd].closeStarted ||
+               p4Clients[fd].bytesQueued >= P4_MESSAGE_LENGTH) {
+               continue;
+           }
+
+           // Offer up to 31 bytes each timer activation.
+           offered = P4_MESSAGE_LENGTH -
+                     p4Clients[fd].bytesQueued;
+
+           if (offered > P4_WRITE_CHUNK) {
+               offered = P4_WRITE_CHUNK;
+           }
+
+           // Generate the next section of this client's text.
+           for (i = 0; i < offered; i++) {
+               messageBytes[i] = p4MessageByte(
+                   p4Clients[fd].tag,
+                   p4Clients[fd].bytesQueued + i
+               );
+           }
+
+           // Queue DATA through the socket interface.
+           written = call Transport.write(
+               fd,
+               messageBytes,
+               offered
+           );
+
+           // Advance only by bytes accepted into send storage.
+           if (written > 0 && written <= offered) {
+               p4Clients[fd].bytesQueued += written;
+
+               dbg(GENERAL_CHANNEL,
+                   "Node %d P4_CLIENT_WRITE fd=%d tag=%d accepted=%u total=%u\n",
+                   TOS_NODE_ID,
+                   fd,
+                   p4Clients[fd].tag,
+                   (unsigned int)written,
+                   (unsigned int)p4Clients[fd].bytesQueued);
+
+               if (p4Clients[fd].bytesQueued ==
+                   P4_MESSAGE_LENGTH) {
+
+                   dbg(GENERAL_CHANNEL,
+                       "Node %d P4_CLIENT_ALL_QUEUED fd=%d tag=%d bytes=%u\n",
+                       TOS_NODE_ID,
+                       fd,
+                       p4Clients[fd].tag,
+                       (unsigned int)p4Clients[fd].bytesQueued);
+               }
+           }
+         }
+
+         // Project 4: Read and verify each client's echoed DATA.
+         for (fd = 0; fd < MAX_NUM_OF_SOCKETS; fd++) {
+
+            // Project 4: Close only after the complete echo is verified.
+           // Retry on a later timer tick if close cannot start yet.
+           if (p4Clients[fd].active &&
+               p4Clients[fd].connected &&
+               p4Clients[fd].bytesQueued == P4_MESSAGE_LENGTH &&
+               p4Clients[fd].bytesVerified == P4_MESSAGE_LENGTH &&
+               !p4Clients[fd].echoFailed &&
+               !p4Clients[fd].closeStarted) {
+
+               if (call Transport.close(fd) == SUCCESS) {
+                   p4Clients[fd].closeStarted = 1;
+
+                   dbg(GENERAL_CHANNEL,
+                       "Node %d P4_CLIENT_CLOSE_STARTED fd=%d tag=%d\n",
+                       TOS_NODE_ID,
+                       fd,
+                       p4Clients[fd].tag);
+               }
+           }
+
+           if (!p4Clients[fd].active ||
+               !p4Clients[fd].connected ||
+               !p4Clients[fd].started ||
+               p4Clients[fd].echoFailed ||
+               p4Clients[fd].bytesVerified >= P4_MESSAGE_LENGTH) {
+               continue;
+           }
+
+           // Read up to 19 echoed bytes from this connection.
+           received = call Transport.read(
+               fd,
+               messageBytes,
+               P4_READ_CHUNK
+           );
+
+           if (received == 0 || received > P4_READ_CHUNK) {
+               continue;
+           }
+
+           // Compare every byte against the original message.
+           for (i = 0; i < received; i++) {
+
+               if (p4Clients[fd].bytesVerified >= P4_MESSAGE_LENGTH ||
+                   messageBytes[i] != p4MessageByte(
+                       p4Clients[fd].tag,
+                       p4Clients[fd].bytesVerified)) {
+
+                   p4Clients[fd].echoFailed = 1;
+
+                   dbg(GENERAL_CHANNEL,
+                       "Node %d P4_ECHO_FAIL fd=%d tag=%d position=%u\n",
+                       TOS_NODE_ID,
+                       fd,
+                       p4Clients[fd].tag,
+                       (unsigned int)p4Clients[fd].bytesVerified);
+
+                   break;
+               }
+
+               // Advance only after verifying the byte.
+               p4Clients[fd].bytesVerified++;
+           }
+
+           if (!p4Clients[fd].echoFailed) {
+
+               dbg(GENERAL_CHANNEL,
+                   "Node %d P4_CLIENT_READ fd=%d tag=%d received=%u verified=%u\n",
+                   TOS_NODE_ID,
+                   fd,
+                   p4Clients[fd].tag,
+                   (unsigned int)received,
+                   (unsigned int)p4Clients[fd].bytesVerified);
+
+               // The complete 256-byte echo matches.
+               if (p4Clients[fd].bytesVerified ==
+                   P4_MESSAGE_LENGTH) {
+
+                   dbg(GENERAL_CHANNEL,
+                       "Node %d P4_ECHO_OK fd=%d tag=%d bytes=%u\n",
+                       TOS_NODE_ID,
+                       fd,
+                       p4Clients[fd].tag,
+                       (unsigned int)p4Clients[fd].bytesVerified);
+               }
+           }
+         }
+      }
 
    event void Project3TestTimer.fired() {
        uint8_t testBytes[P3_TEST_CHUNK];
