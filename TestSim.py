@@ -21,6 +21,8 @@ class TestSim:
     CMD_STREAM_SERVER = 10
     CMD_STREAM_CLIENT = 11
     CMD_STREAM_START = 12
+    CMD_STREAM_PAUSE = 13
+    CMD_STREAM_FOLLOWUP = 14
 
     # CHANNELS - see includes/channels.h
     COMMAND_CHANNEL="command";
@@ -203,6 +205,28 @@ class TestSim:
 
         self.sendCMD(
             self.CMD_STREAM_START,
+            clientNode,
+            payload
+        )
+
+    # PROJECT 4: Pause or resume an accepted server socket.
+    def cmdStreamPause(self, serverNode, fd, paused):
+        payload = chr(fd)
+        payload += chr(paused)
+
+        self.sendCMD(
+            self.CMD_STREAM_PAUSE,
+            serverNode,
+            payload
+        )
+
+    # PROJECT 4: Defer closing or send a follow-up message.
+    def cmdStreamFollowup(self, clientNode, localPort, action):
+        payload = chr(localPort)
+        payload += chr(action)
+
+        self.sendCMD(
+            self.CMD_STREAM_FOLLOWUP,
             clientNode,
             payload
         )

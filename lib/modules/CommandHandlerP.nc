@@ -124,6 +124,24 @@ implementation{
 
                 signal CommandHandler.setStreamStart(buff[0]);
                 break;
+            
+            case CMD_STREAM_PAUSE:
+
+                signal CommandHandler.setStreamPause(
+                    buff[0],
+                    buff[1]
+                );
+
+                break;
+            
+            case CMD_STREAM_FOLLOWUP:
+
+                signal CommandHandler.setStreamFollowup(
+                    buff[0],
+                    buff[1]
+                );
+
+                break;
 
             default:
                 dbg(COMMAND_CHANNEL, "CMD_ERROR: \"%d\" does not match any known commands.\n", msg->id);

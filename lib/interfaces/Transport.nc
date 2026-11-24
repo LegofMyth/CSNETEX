@@ -26,6 +26,9 @@ interface Transport{
     */
    command socket_t socket();
 
+   // Result of the most recent socket operation.
+   command uint8_t lastStatus();
+
    /**
     * Bind a socket with an address.
     * @param
@@ -150,4 +153,7 @@ interface Transport{
 
    // Notify Node when the remote endpoint sends FIN.
    event void peerClosed(socket_t fd);
+
+   // Notify the application when a connection finishes.
+   event void finished(socket_t fd, error_t result);
 }

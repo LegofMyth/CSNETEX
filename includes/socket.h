@@ -35,8 +35,22 @@ typedef nx_struct socket_addr_t {
     nx_uint16_t addr;
 } socket_addr_t;
 
-// Project 4
-// Track whether an incoming connection has been accepted.
+// Project 4: Explicit socket operation results.
+enum socket_status {
+    SOCK_OK,
+    SOCK_WOULD_BLOCK,
+    SOCK_EOF,
+    SOCK_BAD_FD,
+    SOCK_BAD_STATE,
+    SOCK_BAD_ADDRESS,
+    SOCK_ADDRESS_IN_USE,
+    SOCK_NO_RESOURCES,
+    SOCK_CONNECTION_FAILED,
+    SOCK_BAD_BUFFER,
+    SOCK_LIMIT
+};
+
+// Project 4: Track whether an incoming connection has been accepted.
 enum socket_accept_state {
     ACCEPT_NONE,
     ACCEPT_HANDSHAKING,
@@ -91,6 +105,9 @@ typedef struct socket_store_t {
 
     // Remember when the application requests closing.
     uint8_t closeRequested;
+
+    // Remember whether the peer has finished sending.
+    uint8_t peerFinReceived;
 
     // Track when to send the next zero-window probe.
     uint32_t probeDeadline;

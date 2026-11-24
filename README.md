@@ -3,7 +3,7 @@
 # Introduction
 
 
-This codebase began as the CSE 160 network project skeleton and now contains the Project 1 neighbor-discovery and flooding foundation, Project 2 routing and IP forwarding, and Project 3 reliable transport implementation. The project sections below document the design and simulations for each stage.
+This codebase began as the CSE 160 network project skeleton and now contains the Project 1 neighbor-discovery and flooding foundation, Project 2 routing and IP forwarding, Project 3 reliable transport, and Project 4 stream sockets and concurrent connections. The project sections below document the design, implementation, and simulations for each stage.
 
 # General Information
 
@@ -21,7 +21,7 @@ There are two data structures included into the project design to help with the 
 - **CommandHandler** — CommandHandler is what interfaces with TOSSIM. Commands are sent to this function, and based on the parameters passed, an event is fired.
 - **SimpleSend** — This is a wrapper of the lower-level sender in TinyOS. The features included are a basic queuing mechanism and some small delays to prevent collisions. Do not change the delays. You can duplicate SimpleSendC to use a different AM type or possibly rewire it.
 
-- **Transport** — The transport interface is provided under `lib/interfaces/Transport.nc`. The corresponding reliable transport implementation, including connection setup, DATA delivery, flow control, and closing, is described in the Project 3 section below.
+- **Transport** — The transport interface is provided under `lib/interfaces/Transport.nc`. The reliable transport implementation, including connection setup, DATA delivery, flow control, and graceful closing, is described in the Project 3 section. Project 4 extends this interface with stream sockets, concurrent connections, application-level echoing, explicit status codes, and descriptor management.
 
 ## Noise
 
@@ -833,6 +833,8 @@ A socket record contains its state (`CLOSED`, `LISTEN`, `SYN_SENT`, `SYN_RCVD`, 
 4. The client checks the SYN-ACK and sends the final ACK through `sendHandshakeAck()`, entering `ESTABLISHED`.
 5. The server receives the final ACK, enters `ESTABLISHED`, and notifies the application.
 
+In Project 4, completed server-side connections are also marked as ready for acceptance. The application retrieves each connection through `Transport.accept()` without replacing the original listener.
+
 If the first SYN or SYN-ACK is lost, the retry timer resends the missing control packet. A duplicate SYN-ACK received by an already-established client triggers a repeated final ACK; validation uses the **original** SYN acknowledgment number rather than the changing DATA `sendNext` value.
 
 ### Reliable DATA, Buffers, and Sliding Window
@@ -850,6 +852,8 @@ The receiver's `handleData()` accepts in-order DATA if sufficient receive-buffer
 
 If outstanding DATA remains unacknowledged past its retry deadline, `RetryTimer.fired()` calls `retransmitData()` to resend outstanding segments. This is a Go-Back-N-style recovery mechanism, not selective-repeat buffering of out-of-order DATA.
 
+Project 4 extends the read and write operations with explicit status reporting through `Transport.lastStatus()`. The underlying circular buffers, cumulative acknowledgments, sliding window, and retransmission mechanisms remain unchanged in principle.
+
 ### Receiver Flow Control and Zero-Window Recovery
 
 The receiver advertises free buffer space in each DATA ACK, calculated from its 128-byte receive-buffer capacity and current occupancy. The sender limits outstanding new DATA using the smaller of its local sender window and the peer's advertised window.
@@ -860,7 +864,7 @@ A targeted test paused Node 4's application reads until the 128-byte buffer fill
 
 ### Orderly Closing
 
-`Transport.close()` waits for pending outgoing DATA to be acknowledged before beginning a FIN close. In the tested normal-close sequence:
+`Transport.close()` preserves pending outgoing DATA before beginning a FIN close. In Project 4, this operation was extended to record close requests asynchronously, reject new application writes, and allow previously queued DATA to finish before transmitting FIN. In the tested normal-close sequence:
 
 1. Client: `ESTABLISHED` → `FIN_WAIT_1`, sends FIN.
 2. Server: receives FIN, sends acknowledgment, enters `CLOSE_WAIT`, and notifies the application.
@@ -878,12 +882,14 @@ A FIN consumes one sequence number. Retransmitted FIN packets reuse the original
 
 - `SYN_SENT`: resend SYN after the handshake retry deadline.
 - `SYN_RCVD`: resend SYN-ACK after the handshake retry deadline.
-- `ESTABLISHED` with unacknowledged DATA: retransmit outstanding DATA after its deadline.
-- `ESTABLISHED` blocked on a zero advertised window: issue periodic window probes when conditions permit.
+- `ESTABLISHED` or `CLOSE_WAIT` with unacknowledged DATA: retransmit outstanding DATA after its deadline.
+- `ESTABLISHED` or `CLOSE_WAIT` blocked on a zero advertised window: issue periodic window probes when conditions permit.
 - `FIN_WAIT_1` or `LAST_ACK`: retry FIN after its deadline.
 - `TIME_WAIT`: move to `CLOSED` after its waiting period.
 
 Each connection stores its own `retryDeadline`, `retryCount`, and `probeDeadline`, so two simultaneous connections are monitored independently. After five unsuccessful retransmission attempts for a handshake, DATA, or FIN, the implementation reports a failure instead of retrying forever.
+
+Project 4 extends the retry timer to process asynchronous close requests, drain queued outgoing DATA before transmitting FIN, and notify the application of connection completion or retry exhaustion through `Transport.finished()`.
 
 ## Building and Running Project 3
 
@@ -953,6 +959,22 @@ The following tests were performed during development using TOSSIM. **Test-only 
 | FIN retry exhaustion | All Node 1 FIN packets ignored; five retries at the original FIN sequence number, then `FIN_FAILED`; Node 2 still completed | PASS (intentional failure) |
 | Final no-noise clean regression | Both clients established, Node 4 verified 64 and 512 bytes, all connections closed, and no temporary packet-drop hooks remained | PASS |
 
+### Regression After Project 4
+
+After completing Project 4, the original Project 3 handshake simulation was rerun to verify backward compatibility.
+
+- 64-byte transfer: PASS.
+- 512-byte transfer: PASS.
+- Graceful closing on both connections: PASS.
+- TIME_WAIT expiration: PASS.
+- Closing with previously queued outgoing DATA: PASS.
+
+Final regression log: `project3_final_regression.log`.
+
+Asynchronous close validation log: `project3_regression_async_close.log`.
+
+The original Project 3 fault-injection results document historical testing. The final Project 4 regression verifies the normal two-client Project 3 simulation; not every historical fault-injection test was repeated after Project 4.
+
 ### Representative Project 3 Logs
 
 | Log file | Evidence |
@@ -1005,3 +1027,637 @@ The repository retains Project 1 and Project 2 functionality because Project 3 b
 ## Project 3 Conclusion
 
 Project 3 adds a reliable transport layer above the previously implemented multihop routing and IP forwarding stack. Successful TOSSIM tests demonstrated independent simultaneous connections, correct transfer lengths, cumulative acknowledgments, sliding-window DATA, receiver flow control, zero-window recovery, retransmissions under packet loss, bounded failure handling, and orderly FIN closing. Congestion-control extra credit is intentionally excluded.
+
+
+---
+
+# Project 4 — Stream Sockets and Concurrent Connections
+
+## Project Overview
+
+Project 4 extends the reliable transport layer implemented in Project 3 by providing a stream-socket interface that supports concurrent connections and a simple text echo application.
+
+The implementation supports:
+
+- Independent socket descriptors and connection records.
+- Socket creation, binding, listening, accepting, and connecting.
+- Concurrent client and server connections.
+- Partial application reads and writes.
+- Incremental text echoing and newline parsing.
+- Explicit socket status and error reporting.
+- Receiver flow control and connection isolation.
+- Asynchronous graceful closing.
+- Descriptor cleanup and reuse.
+- Bounded pending-connection backlog.
+- Independent listener and accepted-socket lifecycles.
+
+The existing Project 3 reliability mechanisms and Project 2 routing functionality are reused.
+
+## Project 4 Components
+
+| File or component | Responsibility |
+|---|---|
+| `Node.nc` | Implements the stream echo application and independent client/server application state |
+| `NodeC.nc` | Wires the application and transport components and timers |
+| `lib/modules/TransportP.nc` | Implements socket operations, acceptance, status reporting, closing, and resource management |
+| `lib/interfaces/Transport.nc` | Declares the socket interface and asynchronous notifications |
+| `includes/socket.h` | Defines socket records, capacities, acceptance states, and status codes |
+| `includes/command.h` | Defines Project 4 command identifiers |
+| `lib/interfaces/CommandHandler.nc` | Declares stream application command events |
+| `lib/modules/CommandHandlerP.nc` | Processes incoming application commands |
+| `TestSim.py` | Provides simulation command helpers |
+
+## Socket Interface
+
+| Operation | Return type | Description |
+|---|---|---|
+| `socket()` | socket_t | Allocate an available descriptor |
+| `bind(fd, addr)` | error_t | Associate a socket with a local endpoint |
+| `listen(fd)` | error_t | Listen for connections with a fixed backlog |
+| `accept(fd)` | socket_t | Return one completed incoming connection |
+| `connect(fd, addr)` | error_t | Start an asynchronous connection |
+| `write(fd, buff, bufflen)` | uint16_t | Queue available application bytes |
+| `read(fd, buff, bufflen)` | uint16_t | Consume available received bytes |
+| `close(fd)` | error_t | Request graceful closure or close a listener |
+| `release(fd)` | error_t | Explicitly release a descriptor |
+| `lastStatus()` | uint8_t | Return the most recent socket operation status |
+
+The implementation provides three asynchronous events:
+
+- `connected(fd)`: Connection establishment completed.
+- `peerClosed(fd)`: The remote endpoint finished sending.
+- `finished(fd, result)`: Connection closure completed or a connection failure occurred.
+
+A successful connect request starts the handshake. It does not indicate that the connection is already established.
+
+## Socket Status and Error Handling
+
+| Status | Meaning |
+|---|---|
+| SOCK_OK | Operation succeeded |
+| SOCK_WOULD_BLOCK | Temporarily unable to make progress |
+| SOCK_EOF | Peer finished sending and the receive buffer is empty |
+| SOCK_BAD_FD | Invalid or unallocated descriptor |
+| SOCK_BAD_STATE | Operation is invalid in the current state |
+| SOCK_BAD_ADDRESS | Invalid endpoint or port |
+| SOCK_ADDRESS_IN_USE | Local port is already occupied |
+| SOCK_NO_RESOURCES | Descriptor table is exhausted |
+| SOCK_CONNECTION_FAILED | Connection initiation failed |
+| SOCK_BAD_BUFFER | Invalid application buffer |
+| SOCK_LIMIT | Logical sequence-number limit reached |
+
+The application calls `lastStatus()` immediately after an operation when its result requires additional interpretation.
+
+The `socket()` and `accept()` operations return NULL_SOCKET when no descriptor can be returned. Operations returning error_t use SUCCESS or an error result. Read and write operations return the number of bytes transferred through the socket interface.
+
+A positive-length read on an open connection with no available bytes returns zero with SOCK_WOULD_BLOCK.
+
+EOF is reported only after the peer sends FIN and all buffered incoming bytes have been consumed.
+
+A zero-length read or write on a valid connected socket returns zero with SOCK_OK.
+
+Asynchronous connection failures are reported through `finished(fd, FAIL)`.
+
+## Socket Capacities
+
+| Parameter | Implemented value |
+|---|---|
+| Maximum socket descriptors and records per node | 4 |
+| Maximum pending connections per listener | 2 |
+| Maximum accepted connections with one listener | 3 |
+| Send buffer per socket | 128 bytes |
+| Receive buffer per socket | 128 bytes |
+| Local sender window | 32 bytes |
+| Transport header | 9 bytes |
+| Maximum DATA payload per packet | 11 bytes |
+| Client application write chunk | 31 bytes |
+| Application read chunk | 19 bytes |
+| Server pending echo buffer | 32 bytes |
+| Project 4 application timer interval | 250 ms |
+| Maximum retransmission attempts | 5 |
+| Retransmission timeout | 10 seconds |
+| TIME_WAIT duration | 20 seconds |
+
+The `listen(fd)` interface uses the fixed SOCKET_ACCEPT_BACKLOG constant rather than accepting a separate backlog argument.
+
+## Socket Design
+
+### Connection Identification
+
+Each connected endpoint is identified using:
+
+- Local node address.
+- Local port.
+- Remote node address.
+- Remote port.
+
+Socket descriptors are local to each node.
+
+Multiple accepted connections can share the same server port because their complete endpoint tuples are different.
+
+### Listener and Acceptance Design
+
+The listener occupies a separate descriptor from its accepted connections.
+
+Incoming connection records use the following acceptance states:
+
+- ACCEPT_NONE
+- ACCEPT_HANDSHAKING
+- ACCEPT_READY
+- ACCEPTED
+
+When a handshake completes, the connection becomes ready for application acceptance.
+
+The `accept()` operation scans the connection table and returns a completed connection that has not previously been accepted.
+
+The listener remains active and can accept additional connections.
+
+If no completed connection is available, `accept()` returns NULL_SOCKET with SOCK_WOULD_BLOCK.
+
+Handshaking and ready-to-accept connections share a bounded backlog of two pending connections.
+
+## Stream Echo Application
+
+### Message Construction
+
+Each client generates a distinct 256-byte message containing:
+
+- A four-byte connection tag prefix, such as T01: or T02:.
+- 251 printable body characters.
+- One final ASCII newline character.
+
+The body character at positions 4 through 254 is generated using:
+
+```c
+'A' + ((position - 4 + tag) % 26)
+```
+
+Position 255 contains the newline character.
+
+The terminating NUL character of a C string is not transmitted.
+
+An additional eight-byte message is used during close-isolation testing:
+
+```text
+T02:OK!\n
+```
+
+The complete stream length for that connection is therefore 264 bytes.
+
+### Partial Writes
+
+The client offers up to 31 bytes during each application timer activation.
+
+If the transport accepts fewer bytes than requested, the application advances its message offset only by the accepted count.
+
+The remaining bytes are offered during a later timer activation.
+
+The server retains partially accepted echo data in its pending buffer until all of those bytes have been queued.
+
+### Partial Reads and Newline Parsing
+
+The server reads up to 19 available bytes at a time and echoes those bytes through the same accepted socket.
+
+Each accepted socket maintains independent message-length and message-count variables.
+
+A newline marks the end of an application message, regardless of where it appears within a read.
+
+The client independently checks every echoed byte against its expected message, verifies the total byte count, and checks for unexpected extra data.
+
+Final client success is reported after exact echo verification and graceful connection completion.
+
+### Fair Application Scheduling
+
+`Project4AppTimer.fired()` visits active sockets independently.
+
+Each connection receives a bounded opportunity to read, write, or echo data during a timer activation.
+
+A connection that would block does not prevent other connections from progressing.
+
+## Graceful Closing and Resource Cleanup
+
+Calling `close()` records an asynchronous closing request and prevents new application writes.
+
+Previously accepted outgoing DATA remains available for transmission and retransmission.
+
+`RetryTimer.fired()` calls `tryStartFin()` after all queued application data has been acknowledged.
+
+The existing Project 3 FIN exchange performs graceful closing.
+
+The `finished()` event reports successful completion or failure.
+
+The Project 4 application verifies completion, clears its application record, and explicitly releases the descriptor.
+
+Unread incoming data remains accessible during orderly closing until consumed or explicitly abandoned.
+
+Calling `release()` invalidates the descriptor and abandons any remaining data.
+
+Closing a listener:
+
+- Stops new acceptance.
+- Discards pending, unaccepted connections.
+- Preserves previously accepted connections.
+- Makes the listener descriptor available for reuse.
+
+## Building Project 4
+
+Build inside the existing TinyOS Docker environment:
+
+```bash
+make micaz sim
+```
+
+Run simulation scripts using Python 2 and TOSSIM.
+
+## Project 4 Test Topology
+
+The concurrent tests use:
+
+- `topo/project4_four_node.topo`
+- `noise/no_noise.txt`
+
+The physical topology is:
+
+```text
+Node 1 ---- Node 2 ---- Node 3
+               |
+             Node 4
+```
+
+All links are bidirectional with gain -54.0.
+
+Node 2 provides intermediate routing between the communicating endpoints.
+
+The single-connection test uses `phase3_line.topo`.
+
+## Simulation Command Helpers
+
+| Command | Purpose |
+|---|---|
+| `cmdStreamServer(node, port)` | Start an echo server |
+| `cmdStreamClient(node, localPort, serverNode, serverPort, tag)` | Configure and connect a client |
+| `cmdStreamStart(node, localPort)` | Start the client's message transfer |
+| `cmdStreamPause(node, fd, paused)` | Pause or resume one accepted server connection |
+| `cmdStreamFollowup(node, localPort, action)` | Configure additional validation behavior |
+
+The follow-up action values are:
+
+| Action | Purpose |
+|---|---|
+| 0 | Keep the client connection open |
+| 1 | Send the additional eight-byte message |
+| 2 | Run local socket API checks |
+| 3 | Pause application acceptance |
+| 4 | Resume application acceptance |
+| 5 | Close only the listening socket |
+
+Actions 2 through 5 do not use the localPort argument.
+
+Simulation commands are separated by simulator processing intervals to allow each command to be handled independently.
+
+## Test 1: Single Stream Echo
+
+**Simulation Script:** `TestSim_Project4_EchoSingle.py`
+
+```bash
+python2 TestSim_Project4_EchoSingle.py > project4_final_single.log
+```
+
+Node 1 connects to Node 3 and sends a 256-byte message.
+
+The server incrementally receives and echoes the message.
+
+The client verifies all 256 bytes and completes graceful closing.
+
+**Result: PASS**
+
+## Test 2: Scenario A — One Client Node and One Server Node
+
+**Simulation Script:** `TestSim_Project4_ScenarioA.py`
+
+```bash
+python2 TestSim_Project4_ScenarioA.py > project4_final_scenarioA.log
+```
+
+### Connection Configuration
+
+| Client | Server | Tag |
+|---|---|---|
+| Node 1:10 | Node 3:41 | 1 |
+| Node 1:11 | Node 3:41 | 2 |
+
+Both connections are established before application transfers begin.
+
+### Observed Results
+
+- Node 1 maintained two independent client descriptors.
+- Node 3 accepted two independent connections.
+- Both connections shared server port 41.
+- Both connections made overlapping progress.
+- Both clients verified 256 echoed bytes.
+- Both connections completed graceful closing.
+
+Partial-write evidence:
+
+```text
+P4_CLIENT_WRITE fd=0 tag=1 accepted=31 total=124
+P4_CLIENT_WRITE fd=0 tag=1 accepted=4 total=128
+P4_CLIENT_WRITE fd=0 tag=1 accepted=11 total=139
+```
+
+The application advanced by the accepted byte count rather than the requested byte count.
+
+**Result: PASS**
+
+## Test 3: Scenario B — One Client Node and Two Server Nodes
+
+**Simulation Script:** `TestSim_Project4_ScenarioB.py`
+
+```bash
+python2 TestSim_Project4_ScenarioB.py > project4_final_scenarioB.log
+```
+
+### Connection Configuration
+
+| Client | Server | Tag |
+|---|---|---|
+| Node 1:10 | Node 3:41 | 1 |
+| Node 1:11 | Node 4:41 | 2 |
+
+### Observed Results
+
+- Node 1 established connections to two separate server nodes.
+- Both connections made concurrent application progress.
+- Each server received and echoed 256 bytes.
+- Both clients verified the expected message.
+- Both connections closed successfully.
+
+**Result: PASS**
+
+## Test 4: Scenario C — Two Client Nodes and One Server Node
+
+**Simulation Script:** `TestSim_Project4_ScenarioC.py`
+
+```bash
+python2 TestSim_Project4_ScenarioC.py > project4_final_scenarioC.log
+```
+
+### Connection Configuration
+
+| Client | Server | Tag |
+|---|---|---|
+| Node 1:10 | Node 3:41 | 1 |
+| Node 4:10 | Node 3:41 | 2 |
+
+### Observed Results
+
+- Both clients used local port 10.
+- Node 3 distinguished connections using their complete endpoint tuples.
+- Both connections made concurrent application progress.
+- Both clients verified 256 echoed bytes.
+- Both connections completed graceful closing.
+
+**Result: PASS**
+
+## Test 5: Pause and Resume Isolation
+
+**Simulation Script:** `TestSim_Project4_Isolation.py`
+
+```bash
+python2 TestSim_Project4_Isolation.py > project4_final_isolation.log
+```
+
+The server pauses application reads on one accepted connection while allowing the other connection to continue.
+
+### Observed Results
+
+- The paused connection filled its receive buffer.
+- The sender detected ZERO_WINDOW.
+- Window probes maintained flow-control recovery.
+- The unaffected connection completed its transfer and closed.
+- Resuming the paused connection reopened its advertised window.
+- The previously paused connection completed its transfer and closed.
+
+Both clients verified 256 echoed bytes.
+
+**Result: PASS**
+
+## Test 6: Close Isolation
+
+**Simulation Script:** `TestSim_Project4_CloseIsolation.py`
+
+```bash
+python2 TestSim_Project4_CloseIsolation.py > project4_final_close_isolation.log
+```
+
+One client connection closes after its original 256-byte echo while the second connection remains open.
+
+The remaining connection then sends an additional eight-byte message.
+
+### Observed Results
+
+- Both original messages were verified.
+- The first connection closed successfully.
+- The second connection remained established.
+- The additional eight-byte message was echoed correctly.
+- The second connection verified a total of 264 bytes.
+- Both connections completed graceful closing.
+
+**Result: PASS**
+
+## Test 7: Connection Failure and Recovery
+
+**Simulation Script:** `TestSim_Project4_FailureRecovery.py`
+
+```bash
+python2 TestSim_Project4_FailureRecovery.py > project4_final_failure_recovery.log
+```
+
+A client attempts to connect before the server begins listening.
+
+### Observed Results
+
+- The initial handshake exhausted its retry limit.
+- The application received a failure notification.
+- The failed client descriptor was released.
+- The server began listening.
+- A replacement connection reused the same descriptor and local port.
+- The replacement connection verified 256 echoed bytes and closed successfully.
+
+**Result: PASS (intentional initial connection failure)**
+
+## Test 8: API, Backlog, Capacity, and Descriptor Reuse
+
+**Simulation Script:** `TestSim_Project4_Capacity.py`
+
+```bash
+python2 TestSim_Project4_Capacity.py > project4_final_capacity.log
+```
+
+### Local API Checks
+
+| Check | Result |
+|---|---|
+| Invalid descriptor | PASS |
+| Allocate all descriptors | PASS |
+| Descriptor exhaustion | PASS |
+| Valid bind | PASS |
+| Address already in use | PASS |
+| Invalid address | PASS |
+| Invalid socket state | PASS |
+| Valid listen | PASS |
+| Accept would-block | PASS |
+| Listener closure | PASS |
+| Closed descriptor invalidation | PASS |
+
+### Additional Observed Results
+
+- Two handshakes completed while application acceptance was paused.
+- A third connection attempt was rejected because the backlog was full.
+- The rejected connection exhausted its retries and released its descriptor.
+- Both pending connections were accepted after acceptance resumed.
+- A completed server descriptor was released and reused.
+- Three successful connections verified their messages.
+- Closing the listener did not close an existing accepted connection.
+- The remaining accepted connection exchanged an additional eight bytes after listener closure.
+
+**Result: PASS**
+
+## Additional Stream I/O Checks
+
+The Project 4 application also verified:
+
+| Check | Result |
+|---|---|
+| READ_WOULD_BLOCK | PASS |
+| WRITE_WOULD_BLOCK | PASS |
+| Zero-length read | PASS |
+| Zero-length write | PASS |
+| EOF after incoming data is consumed | PASS |
+| Partial writes | PASS |
+| Independent newline parsing | PASS |
+| Exact echo verification | PASS |
+
+## Project 3 Regression
+
+```bash
+python2 TestSim_Project3_Handshake.py > project3_final_regression.log
+```
+
+After implementing Project 4, the original Project 3 two-client test was rerun.
+
+### Observed Results
+
+- Node 4 verified the 64-byte transfer.
+- Node 4 verified the 512-byte transfer.
+- Both server connections entered CLOSED.
+- Both client connections completed TIME_WAIT.
+
+Additional asynchronous-close testing demonstrated that requesting close while outgoing DATA remained queued did not prevent the complete transfer.
+
+**Result: PASS**
+
+## Quick Log Checks
+
+Check connection establishment, acceptance, message verification, and closure:
+
+```bash
+grep -E 'P4_CLIENT_ESTABLISHED|P4_SERVER_ACCEPTED|P4_ECHO_OK|P4_CLIENT_CLOSE_COMPLETE|P4_SERVER_COMPLETE' project4_final_scenarioA.log
+```
+
+Check partial writes:
+
+```bash
+grep 'P4_CLIENT_WRITE' project4_final_scenarioA.log | head -25
+```
+
+Check pause and resume isolation:
+
+```bash
+grep -E 'P4_SERVER_PAUSED|ZERO_WINDOW|P4_SERVER_RESUMED|WINDOW_REOPENED|P4_CLIENT_CLOSE_COMPLETE' project4_final_isolation.log
+```
+
+Check close isolation:
+
+```bash
+grep -E 'P4_ECHO_OK|P4_EXTRA_STARTED|P4_EXTRA_ECHO_OK|P4_CLIENT_CLOSE_COMPLETE' project4_final_close_isolation.log
+```
+
+Check API status and descriptor reuse:
+
+```bash
+grep -E 'P4_API_CHECK|backlog full|P4_SOCKET_RELEASED|P4_SERVER_ACCEPTED|P4_LISTENER_CLOSED|P4_EXTRA_ECHO_OK' project4_final_capacity.log
+```
+
+## Project 4 Test Summary
+
+| Test | Successful connections | Result |
+|---|---|---|
+| Single echo | 1 | PASS |
+| Scenario A | 2 | PASS |
+| Scenario B | 2 | PASS |
+| Scenario C | 2 | PASS |
+| Pause and resume isolation | 2 | PASS |
+| Close isolation | 2 | PASS |
+| Failure recovery | 1 | PASS |
+| API and capacity | 3 | PASS |
+| Total | 15 | PASS |
+
+Two intentional handshake failures occurred during the failure-recovery and capacity tests.
+
+All 15 successful connections completed exact echo verification and graceful closure.
+
+The Project 3 regression also passed.
+
+## Implementation Tradeoffs and Limitations
+
+### Bounded Storage
+
+The implementation uses a fixed descriptor table and bounded send and receive buffers.
+
+The fixed backlog limits pending connections but avoids dynamic memory allocation.
+
+### Acceptance Table Scanning
+
+The transport layer scans a small connection table through `Transport.accept()` instead of maintaining a separate dynamically allocated acceptance queue.
+
+This simplifies resource management and prevents duplicate acceptance.
+
+### Nonblocking Application Processing
+
+Each application timer activation performs bounded work on individual connections.
+
+This allows concurrent progress without blocking other connections or transport events.
+
+### Transport Limitations
+
+The implementation retains the Project 3 finite logical sequence-number range, fixed retransmission timeout, and bounded retry count.
+
+Abandoning pending connections does not transmit a TCP reset packet.
+
+General half-close, desktop socket features, and congestion control are outside the implemented scope.
+
+The tests demonstrate the required concurrent scenarios and selected error conditions, but do not exhaustively test every possible failure sequence.
+
+## Project 4 Submission Materials
+
+The Project 4 submission includes:
+
+- Complete cumulative Project 1 through Project 4 source code.
+- Original source directory structure and build files.
+- Project 4 simulation scripts.
+- Required topology and noise files.
+- This cumulative README.
+- Representative validation logs or results summary.
+- One-page socket design PDF.
+- Discussion-question answers PDF.
+
+The materials are packaged into one ZIP archive according to the assignment instructions.
+
+## Project 4 Conclusion
+
+Project 4 successfully extends the existing reliable transport implementation with a nonblocking stream-socket interface and concurrent text echo application.
+
+The simulations demonstrated independent connection state, partial reads and writes, exact message verification, newline parsing, receiver flow control, connection isolation, graceful closing, bounded backlog management, and descriptor reuse.
+
+All three required concurrent connection scenarios passed, and the existing Project 3 transport test continued to operate successfully.

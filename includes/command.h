@@ -22,7 +22,9 @@ enum{
 	// Project 4: Stream socket application commands.
     CMD_STREAM_SERVER=10,
     CMD_STREAM_CLIENT=11,
-    CMD_STREAM_START=12
+    CMD_STREAM_START=12,
+	CMD_STREAM_PAUSE=13,
+	CMD_STREAM_FOLLOWUP=14
 };
 
 enum{

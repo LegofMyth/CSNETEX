@@ -33,4 +33,13 @@ interface CommandHandler{
    );
 
    event void setStreamStart(uint8_t localPort);
+
+   // Project 4: Pause or resume an accepted server socket.
+   event void setStreamPause(uint8_t fd, uint8_t paused);
+
+   // Project 4: Control the close-isolation test.
+   event void setStreamFollowup(
+       uint8_t localPort,
+       uint8_t action
+   );
 }
