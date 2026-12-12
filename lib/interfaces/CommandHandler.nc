@@ -5,8 +5,6 @@ interface CommandHandler{
    event void printRouteTable();
    event void printLinkState();
    event void printDistanceVector();
-   // event void setTestServer();
-   // event void setTestClient();
 
    // Start a test server on the selected port.
    event void setTestServer(uint8_t listenPort);

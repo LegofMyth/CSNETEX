@@ -117,8 +117,6 @@ implementation {
 
         // Send this node's own discovery message
 
-        // dbg(NEIGHBOR_CHANNEL, "Node %d sending neighbor discovery\n", TOS_NODE_ID);
-
         discoveryPacket.src = TOS_NODE_ID;
         // Send this packet to every node that can hear me
         discoveryPacket.dest = AM_BROADCAST_ADDR;
@@ -137,8 +135,7 @@ implementation {
     }
 
     command void NDiscovery.printNeighbors() {
-        
-        // dbg(NEIGHBOR_CHANNEL, "Printing Neighbors\n");
+
         uint32_t* keys;
         uint16_t i;
         uint16_t tableSize;
@@ -149,13 +146,6 @@ implementation {
         dbg(NEIGHBOR_CHANNEL,
             "Node %d Neighbors:\n",
             TOS_NODE_ID);
-    
-        // for(i = 0; i < tableSize; i++) { // print each key
-        
-        //     dbg(NEIGHBOR_CHANNEL,
-        //         "  Neighbor: %d\n", 
-        //         (uint16_t)(keys[i]));
-        // }
 
         if (tableSize == 0) {
             dbg(NEIGHBOR_CHANNEL, "  (No active neighbors)\n");
@@ -171,19 +161,6 @@ implementation {
 
 
     command void NDiscovery.receive(pack msg) {
-    // dbg(NEIGHBOR_CHANNEL,
-    //     "NDiscovery.receive node %d got packet from %d\n",
-    //     TOS_NODE_ID,
-    //     msg.src);
-
-    // dbg(NEIGHBOR_CHANNEL,
-    //     "ND CHECK node=%d src=%d dest=%d protocol=%d payload=%c%c\n",
-    //     TOS_NODE_ID,
-    //     msg.src,
-    //     msg.dest,
-    //     msg.protocol,
-    //     msg.payload[0],
-    //     msg.payload[1]);
 
     // Check whether this is one of our neighbor-discovery broadcasts.
 
@@ -195,22 +172,9 @@ implementation {
         // A node should never add itself as its own neighbor.
         if(msg.src != TOS_NODE_ID) {
 
-            // Print only when this is a newly discovered neighbor.
-            // if(!call NeighborTable.contains(msg.src)) {
-            //     dbg(NEIGHBOR_CHANNEL,
-            //         "Node %d discovered neighbor %d\n",
-            //         TOS_NODE_ID,
-            //         msg.src);
-            // }
-
             // key   = neighbor node ID
             // value = age, initially 0
             call NeighborTable.insert(msg.src, 0); // Add this neighbor to the neighbor table, with age 0.
-
-            // dbg(NEIGHBOR_CHANNEL,
-            //     "Node %d neighbor table size = %d\n",
-            //     TOS_NODE_ID,
-            //     call NeighborTable.size());
         }
     }
 }

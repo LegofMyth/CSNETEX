@@ -61,6 +61,7 @@ implementation {
         memset(&tcp, 0, sizeof(tcp));
         tcp.srcPort = conn->local.port;
         tcp.destPort = conn->remote.port;
+        // 2. lost synack: reconstructs and sends synack using og handshake seq info
         tcp.flags = TCP_FLAG_SYN | TCP_FLAG_ACK;
         tcp.seq = conn->initialSendSeq;
         tcp.ack = conn->recvNext;
@@ -125,6 +126,7 @@ implementation {
         socket_store_t *conn;
         uint8_t pendingCount = 0;
 
+        // 2. lost syn: prevent retransmitted SYNs from allocating duplicate socket records
         // Check whether this connection already exists.
         for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
             if (sockets[i].inUse &&
@@ -160,13 +162,13 @@ implementation {
                 TOS_NODE_ID, tcp->destPort);
             return FAIL;
         }
-
+        // 5. socket interface:
         // Project 4: Count connections waiting for acceptance.
         // Include handshakes in progress and completed handshakes.
         for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
             if (sockets[i].inUse &&
                 sockets[i].listenerFd == listener &&
-                (sockets[i].acceptState == ACCEPT_HANDSHAKING ||
+                (sockets[i].acceptState == ACCEPT_HANDSHAKING || // api test
                  sockets[i].acceptState == ACCEPT_READY)) {
                 pendingCount++;
             }
@@ -254,6 +256,7 @@ implementation {
 
         tcp.srcPort = conn->local.port;
         tcp.destPort = conn->remote.port;
+        // 3. lost synack: send or resends the final ack using the og seq
         tcp.flags = TCP_FLAG_ACK;
         // Use the original post-SYN sequence number.
         tcp.seq = (uint16_t)(conn->initialSendSeq + 1);
@@ -369,7 +372,7 @@ implementation {
 
         tcp.srcPort = conn->local.port;
         tcp.destPort = conn->remote.port;
-        tcp.flags = TCP_FLAG_DATA;
+        tcp.flags = TCP_FLAG_DATA; //Lost Window
         tcp.seq = conn->sendNext;
         tcp.ack = conn->recvNext;
         tcp.window = SOCKET_BUFFER_SIZE - conn->recvCount;
@@ -399,6 +402,7 @@ implementation {
         // Probes do not consume transport sequence numbers.
         return result;
     }
+    // 1. flow control: check available receive buffer space before accepting new data, increase buffer usage accordingly
     // 4. Beginning of reliable data transfer: Receives DATA and checks sequence numbers
     // 1. Lost Data: if data out of order, ignore segment, send current cumulative ACK instead of delivering the bytes incorrectly.
     error_t handleData(pack *packet, transport_header_t *tcp) {
@@ -427,7 +431,7 @@ implementation {
                 conn->remote.port != tcp->srcPort) {
                 continue;
             }
-
+            //Lost Data:
             // Accept only the next expected sequence number.
             if (tcp->seq != conn->recvNext) {
                 // Repeated or out-of-order data is not stored.
@@ -441,7 +445,7 @@ implementation {
                 sendDataAck(i);
                 return SUCCESS;
             }
-
+            // 1. flow control:
             // Prevent the receive buffer from overflowing.
             if (tcp->length > SOCKET_BUFFER_SIZE - conn->recvCount) {
                 dbg(GENERAL_CHANNEL,
@@ -466,7 +470,7 @@ implementation {
                 conn->rcvdBuff[index] =
                     packet->payload[TRANSPORT_HEADER_SIZE + j];
             }
-            
+            // 1. flow control:
             // Advance the cumulative receive position.
             conn->recvCount += tcp->length;
             conn->recvNext += tcp->length;
@@ -488,6 +492,7 @@ implementation {
 
         return FAIL;
     }
+    // 4. flow control: updates peerwindow, detects when window opens or reopens, and calls fillsendwindow if unsent data remains
     // 6. Beginning of reliable data transfer: Processes acknowledgements
     // 4. Sliding Window: calls fillSendWindow to send additional queued DATA
     // 2. Lost Ack: checks which bytes have already been acked and frees them
@@ -521,10 +526,10 @@ implementation {
 
                 return FAIL;
             }
-
+            //pause/resume
             // Remember the previously advertised window.
             previousWindow = conn->peerWindow;
-
+            // 4. flow control:
             // Update the receiver's available buffer space.
             conn->peerWindow = tcp->window;
 
@@ -547,7 +552,7 @@ implementation {
                     i,
                     (unsigned int)conn->peerWindow);
             }
-
+            // sliding window
             // Count newly acknowledged bytes.
             acknowledged = tcp->ack - conn->sendUna;
 
@@ -562,7 +567,7 @@ implementation {
                 conn->sendHead =
                     (conn->sendHead + acknowledged)
                     % SOCKET_BUFFER_SIZE;
-
+                // sliding window:
                 conn->sendCount -= acknowledged;
                 conn->sendUna = tcp->ack;
 
@@ -591,7 +596,7 @@ implementation {
                     i,
                     (unsigned int)tcp->ack);
             }
-
+            // sliding window
             // Refill the window after processing the ACK.
             if (conn->sendNext < conn->sendEnd) {
                 fillSendWindow(i);
@@ -620,7 +625,7 @@ implementation {
                 conn->remote.port != tcp->srcPort) {
                 continue;
             }
-
+            // 1. lost finack: 
             // Re-ACK duplicate FINs without consuming another byte.
             if (conn->state == CLOSE_WAIT ||
                 conn->state == LAST_ACK ||
@@ -631,7 +636,7 @@ implementation {
                     TOS_NODE_ID,
                     i,
                     (unsigned int)tcp->seq);
-
+                // 1. lost finack: ack dup fins without increasing recvnext again
                 // Extend TIME_WAIT if another FIN arrives.
                 if (conn->state == TIME_WAIT) {
                     conn->retryDeadline =
@@ -661,8 +666,8 @@ implementation {
                 sendDataAck(i);
                 return SUCCESS;
             }
-
-            // Process the cumulative DATA acknowledgment
+            //close isolation
+            // Process the cumulative DATA acknowledgment 
             // carried by FIN before changing connection state.
             if (conn->state == ESTABLISHED) {
                 handleDataAck(packet, tcp);
@@ -811,7 +816,7 @@ implementation {
                 TOS_NODE_ID,
                 i,
                 (unsigned int)(SOCKET_BUFFER_SIZE - conn->recvCount));
-
+            //Lost Window
             // Reply with the current cumulative ACK and window.
             return sendDataAck(i);
         }
@@ -1003,12 +1008,11 @@ implementation {
         // DATA, FIN, and other ACK handling come later.
         return FAIL;
     }
-
-        // Return the result of the most recent socket operation.
+    // Return the result of the most recent socket operation. api test
     command uint8_t Transport.lastStatus() {
         return socketStatus;
     }
-
+    // 1. socket interface: scans 4-record socket table
     command socket_t Transport.socket() {
         uint8_t i;
 
@@ -1020,7 +1024,7 @@ implementation {
                 memset(&sockets[i], 0,
                        sizeof(socket_store_t));
 
-                sockets[i].inUse = 1;
+                sockets[i].inUse = 1; // api test
                 sockets[i].state = CLOSED;
 
                 socketStatus = SOCK_OK;
@@ -1028,25 +1032,11 @@ implementation {
             }
         }
 
-        socketStatus = SOCK_NO_RESOURCES;
+        socketStatus = SOCK_NO_RESOURCES; // api test
         return NULL_SOCKET;
     }
-
-    // command error_t Transport.bind(socket_t fd, socket_addr_t *addr) {
-
-    //     // Reject invalid sockets or addresses.
-    //     if (fd >= MAX_NUM_OF_SOCKETS ||
-    //         !sockets[fd].inUse ||
-    //         addr == NULL) {
-    //         return FAIL;
-    //     }
-
-    //     // Save this socket's local address and port.
-    //     sockets[fd].local = *addr;
-
-    //     return SUCCESS;
-    // }
-
+    
+    // 2. socket interface:
     // project 4: Bind only to this node and a valid application port.
     command error_t Transport.bind(
         socket_t fd,
@@ -1077,7 +1067,7 @@ implementation {
             return FAIL;
         }
 
-        // Reject another explicit bind to an occupied port.
+        // Reject another explicit bind to an occupied port. api test
         for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
             if (i != fd &&
                 sockets[i].inUse &&
@@ -1096,23 +1086,7 @@ implementation {
         return SUCCESS;
     }
 
-    // project 3
-    // command error_t Transport.listen(socket_t fd) {
-
-    //     // Only allocated, closed sockets can listen.
-    //     if (fd >= MAX_NUM_OF_SOCKETS ||
-    //         !sockets[fd].inUse ||
-    //         sockets[fd].state != CLOSED) {
-    //         return FAIL;
-    //     }
-
-    //     sockets[fd].state = LISTEN;
-
-    //     // Start checking connection timeouts.
-    //     call RetryTimer.startPeriodic(TRANSPORT_RETRY_INTERVAL);
-
-    //     return SUCCESS;
-    // }
+    // 3. socket interface: 
         // project 4: Listen only on this node and a valid application port.
     command error_t Transport.listen(socket_t fd) {
 
@@ -1139,7 +1113,11 @@ implementation {
         socketStatus = SOCK_OK;
         return SUCCESS;
     }
-
+    
+    // listener independence: Each listener can independently accept connections without affecting other listeners.
+    // ACCPET_HANDSHAKE: Handshake is still in progress
+    // ACCEPT_READY: handshake has finished, but the application has not accepted the connection yet.
+    // 6. socket interface: when it finds one it changes acceptance state to accepted
     command socket_t Transport.accept(socket_t fd) {
         uint8_t i;
 
@@ -1159,7 +1137,7 @@ implementation {
         for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
             if (sockets[i].inUse &&
                 sockets[i].listenerFd == fd &&
-                sockets[i].acceptState == ACCEPT_READY &&
+                sockets[i].acceptState == ACCEPT_READY && // api test
                 sockets[i].state == ESTABLISHED) {
 
                 sockets[i].acceptState = ACCEPTED;
@@ -1181,7 +1159,7 @@ implementation {
         socketStatus = SOCK_WOULD_BLOCK;
         return NULL_SOCKET;
     }
-
+    // 4. socket interface:
     // 1. Three-way handshake: client creates and sends syn
     command error_t Transport.connect(socket_t fd, socket_addr_t *addr) {
         socket_store_t *conn; // Pointer to the socket's connection information.
@@ -1304,7 +1282,7 @@ implementation {
 
         conn = &sockets[fd];
 
-        
+        // sliding window
         // Count bytes sent but not yet acknowledged.
         inFlight = conn->sendNext - conn->sendUna;
 
@@ -1386,7 +1364,7 @@ implementation {
         if (result != SUCCESS) {
             return result;
         }
-
+        // sliding window
         // Advance only after IP accepts the send request.
         conn->sendNext += dataLength;
 
@@ -1406,6 +1384,7 @@ implementation {
 
         return SUCCESS;
     }
+    // 2. flow control: stop sending when sendonedata can't transmit bc window is full or trans is temp unavailable
     // 3. Beginning of reliable data transfer: Allows multiple outstanding (in-flight) segments
     // 2. Sliding Window: calls sendOneData, stop when window full, no queued DATA
     void fillSendWindow(socket_t fd) {
@@ -1470,7 +1449,7 @@ implementation {
         if (conn->sendUna >= conn->sendNext) {
             return FAIL;
         }
-
+        //Lost Data:
         // Count all transmitted but unacknowledged bytes.
         outstanding = conn->sendNext - conn->sendUna;
 
@@ -1497,7 +1476,7 @@ implementation {
             tcp.srcPort = conn->local.port;
             tcp.destPort = conn->remote.port;
             tcp.flags = TCP_FLAG_DATA;
-            tcp.seq = conn->sendUna + offset;
+            tcp.seq = conn->sendUna + offset; //Lost Data
             tcp.ack = 0;
             tcp.window = SOCKET_BUFFER_SIZE - conn->recvCount;
             tcp.length = dataLength;
@@ -1615,6 +1594,7 @@ implementation {
     }
     // 1. Beginning of reliable data transfer: Stores outgoing application data
     // 1. Sliding Window: DATA enters send buffer
+    // 1. partial: increases sendCount and sendEnd, calls fillSendWindow() and returns the accepted byte count.
     command uint16_t Transport.write(
         socket_t fd,
         uint8_t *buff,
@@ -1655,8 +1635,8 @@ implementation {
             socketStatus = SOCK_BAD_BUFFER;
             return 0;
         }
-
-        // Count free space, including unacknowledged data.
+        //1. partial:
+        // Count free space, including unacknowledged data. api test
         freeSpace = SOCKET_BUFFER_SIZE - conn->sendCount;
 
         // Accept only what fits in the buffer.
@@ -1700,7 +1680,7 @@ implementation {
             socketStatus = SOCK_LIMIT;
         }
         else {
-            socketStatus = SOCK_WOULD_BLOCK;
+            socketStatus = SOCK_WOULD_BLOCK; // api test
         }
 
         return accepted;
@@ -1752,7 +1732,7 @@ implementation {
             return 0;
         }
 
-        // Distinguish EOF from temporary lack of DATA.
+        // Distinguish EOF from temporary lack of DATA. api test
         if (conn->recvCount == 0) {
 
             if (conn->peerFinReceived) {
@@ -1779,12 +1759,12 @@ implementation {
 
             buff[i] = conn->rcvdBuff[index];
         }
-
+        // 2. partial: 
         // Advance the buffer head after reading.
         conn->recvHead =
             (conn->recvHead + bytesToRead)
             % SOCKET_BUFFER_SIZE;
-
+        // 3. flow control:
         // Release the consumed receive-buffer space.
         conn->recvCount -= bytesToRead;
 
@@ -1809,7 +1789,7 @@ implementation {
     command error_t Transport.receive(pack *package) {
         return processTcp(package);
     }
-    // 1. Orderly connection closing: Initiates FIN
+    // 1. Orderly connection closing: Initiates FIN when all DATA is acknowledged and no unacknowledged application data remains.
     error_t tryStartFin(socket_t fd) {
         socket_store_t *conn;
         transport_header_t tcp;
@@ -1838,7 +1818,7 @@ implementation {
             return FAIL;
         }
 
-        // Do not close while application DATA remains unacknowledged.
+        // Do not close while application DATA remains unacknowledged. close isolation
         if (conn->sendUna != conn->sendNext ||
             conn->sendNext != conn->sendEnd) {
 
@@ -1878,7 +1858,7 @@ implementation {
             return result;
         }
 
-        // FIN consumes one transport sequence number.
+        // FIN consumes one transport sequence number. close isolation:
         conn->sendNext++;
 
         // Enter the appropriate client or server closing state.
@@ -1898,7 +1878,8 @@ implementation {
 
         return SUCCESS;
     }
-
+    // Close Isolation: Releases only the selected socket record, making its descriptor reusable. 
+    // Other sockets remain untouched.
     command error_t Transport.close(socket_t fd) {
         socket_store_t *conn;
         uint8_t i;
@@ -1913,7 +1894,7 @@ implementation {
 
         conn = &sockets[fd];
 
-        // Close a listener without closing accepted sockets.
+        // Close a listener without closing accepted sockets. api test
         if (conn->state == LISTEN) {
 
             for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
@@ -1966,7 +1947,7 @@ implementation {
             return FAIL;
         }
 
-        // Stop accepting new writes, but preserve queued DATA.
+        // Stop accepting new writes, but preserve queued DATA. close isolation
         if (!conn->closeRequested) {
             conn->closeRequested = 1;
 
@@ -1977,11 +1958,13 @@ implementation {
                 (unsigned int)conn->sendCount);
         }
 
-        // RetryTimer will send FIN after DATA drains.
+        // RetryTimer will send FIN after DATA drains. close isolation
         socketStatus = SOCK_OK;
         return SUCCESS;
     }
-
+    // listener independence: Each listener can independently accept connections without affecting other listeners.
+    
+    // Explicitly abandons and frees the specified socket record, making its descriptor reusable. Other sockets remain unaffected.
     command error_t Transport.release(socket_t fd) {
 
         if (fd >= MAX_NUM_OF_SOCKETS ||
@@ -1997,7 +1980,7 @@ implementation {
             return FAIL;
         }
 
-        // Explicitly abandon and release this socket.
+        // Explicitly abandon and release this socket. close isolation api test
         memset(&sockets[fd], 0, sizeof(socket_store_t));
 
         socketStatus = SOCK_OK;
@@ -2020,7 +2003,7 @@ implementation {
         uint32_t now = call RetryTimer.getNow();
 
         // Check each connection independently.
-        for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) {
+        for (i = 0; i < MAX_NUM_OF_SOCKETS; i++) { //api test
             socket_store_t *conn = &sockets[i];
             error_t result;
 
@@ -2134,7 +2117,7 @@ implementation {
 
                     continue;
                 }
-
+                 // 2. lost finack: retransmit og fin when it ack is missing
                 // Retry the original FIN sequence number.
                 conn->retryCount++;
                 result = retransmitFin(i);
@@ -2145,6 +2128,7 @@ implementation {
 
                 continue;
             }
+            // lost window: sends a probe every 3 seconds
             // probing is when you are waiting for a window to open up to send more data.
             // Check whether an established socket needs probes.
             if (conn->state == ESTABLISHED ||
@@ -2195,7 +2179,7 @@ implementation {
                         TOS_NODE_ID,
                         i,
                         (unsigned int)sockets[i].retryCount);
-
+                    // 2. lost finack: retains the connection for 20 seconds to ack duplicate fins before entering closed, extend the deadline if another fin arrives.
                     // Report unsuccessful DATA delivery.
                     sockets[i].state = CLOSED;
                     sockets[i].closeRequested = 1;
@@ -2209,7 +2193,7 @@ implementation {
 
                     continue;
                 }
-
+                //Lost Data:
                 // Retry the same outstanding transport bytes.
                 sockets[i].retryCount++;
                 retransmitData(i);
@@ -2232,7 +2216,7 @@ implementation {
             if ((int32_t)(now - conn->retryDeadline) < 0) {
                 continue;
             }
-
+            // 1. bounded failure and cleanup: stop after 5 retries
             // Stop retrying after the configured limit.
                         if (conn->retryCount >= TRANSPORT_MAX_RETRIES) {
                 dbg(GENERAL_CHANNEL,
@@ -2251,12 +2235,12 @@ implementation {
 
                 continue;
             }
-
+            // 1. lost syn: increase retrycount and updates retrydeadline
             // Retry the control packet for the current state.
             if (conn->state == SYN_SENT) {
                 result = retransmitSyn(i);
             }
-            else {
+            else { // 1. lost SYNACK: server remains in syn_rcvd, retry sending SYNACK
                 result = sendSynAck(i);
             }
 

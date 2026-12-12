@@ -95,27 +95,11 @@ implementation {
         // If this exact source + sequence number was already seen,
         // do not process or forward it again.
         if(hasSeen(msg)) {
-
-            // dbg(FLOODING_CHANNEL,
-            //     "Node %d dropping duplicate from %d seq=%d\n",
-            //     TOS_NODE_ID,
-            //     msg.src,
-            //     msg.seq);
-
             return;
         }
 
         // First time seeing this packet.
         rememberPacket(msg);
-
-
-        // dbg(FLOODING_CHANNEL,
-        //     "Node %d received flood from %d to %d seq=%d TTL=%d\n",
-        //     TOS_NODE_ID,
-        //     msg.src,
-        //     msg.dest,
-        //     msg.seq,
-        //     msg.TTL);
 
         dbg(FLOODING_CHANNEL,
             "FLOOD PACKET -> src: %d, dst: %d, seq: %d, ttl: %d, protocol: %d, payload: %s\n",

@@ -22,14 +22,6 @@ def main():
     s.addChannel(s.NEIGHBOR_CHANNEL);
     s.addChannel(s.FLOODING_CHANNEL);
 
-    # # After sending a ping, simulate a little to prevent collision.
-    # s.runTime(1);
-    # s.ping(2, 3, "Hello, World");
-    # s.runTime(1);
-
-    # s.ping(1, 10, "Hi!");
-    # s.runTime(1);
-
     s.runTime(1);
     s.ping(2,19,"Hi");
     s.runTime(1);
@@ -39,8 +31,6 @@ def main():
     s.runTime(1);
     s.neighborDMP(3);
     s.runTime(1);
-    
-
 
 if __name__ == '__main__':
     main()

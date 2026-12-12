@@ -26,13 +26,6 @@ module RouteP {
 implementation {
 
     enum {
-        // ROUTE_INFINITY = 16,
-        // MAX_ROUTES = 32,
-        // MAX_NEIGHBORS = 20,
-        // ROUTE_CHECK_INTERVAL = 1000,
-        // NO_NEXT_HOP = 0xFFFF
-        // these now belong in route.h
-
         ROUTE_CHECK_INTERVAL = 1000,
         // PART 2: DISTANCE VECTOR ROUTING
         // Expire learned routes that have not received

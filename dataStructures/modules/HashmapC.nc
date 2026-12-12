@@ -142,12 +142,7 @@ implementation{
 
    command bool Hashmap.contains(uint32_t k){
       uint32_t i=0;	uint32_t j=0;
-      /*
-      if(k == EMPTY_KEY)
-	{
-		return FALSE;
-	}
-	*/
+
       do{
          j=hash(k, i);
          if(map[j].key == k)

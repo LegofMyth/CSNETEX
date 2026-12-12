@@ -236,41 +236,6 @@ class TestSim:
         self.t.addChannel(channelName, out);
 
 def main():
-
-    # s = TestSim()
-
-    # # Small controlled topology:
-    # #
-    # # 1 <-> 2 <-> 3      4
-    # #
-    # # s.loadTopo("long_line.topo")
-    # s.loadTopo("project1.topo")
-
-    # # Node 4 is intentionally isolated, so loadTopo()
-    # # will not automatically place it in moteids.
-    # # if 4 not in s.moteids:
-    # #     s.moteids.append(4)
-
-    # s.loadNoise("no_noise.txt")
-    # s.bootAll()
-
-    # # Project 1 debug channels.
-    # # s.addChannel(s.NEIGHBOR_CHANNEL)
-    # # s.addChannel(s.FLOODING_CHANNEL)
-    # s.addChannel(s.ROUTING_CHANNEL)
-
-    # s.runTime(1);
-    # s.ping(2,15,"Hi");
-    # s.runTime(20);
-    # s.neighborDMP(5);
-    # s.runTime(1);
-    # s.moteOff(4);
-    # s.runTime(20);
-    # s.neighborDMP(3);
-    # s.runTime(1);
-
-    
-    
     s = TestSim()
 
     # FINAL PROJECT 2 REGRESSION TEST
@@ -327,8 +292,6 @@ def main():
     s.runTime(10)
 
     print "=== FINAL TEST COMPLETE ==="
-
-
 
 if __name__ == '__main__':
 

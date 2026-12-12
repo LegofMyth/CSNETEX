@@ -91,6 +91,7 @@ implementation{
    };
 
    // Independent application state for each client socket.
+   // scenario c: Stores each client's independent application state, including how many bytes have been queued, verified and expected
    typedef struct {
        uint8_t active;
        uint8_t connected;
@@ -102,15 +103,16 @@ implementation{
        uint16_t remoteNode;
        uint8_t remotePort;
 
-       uint16_t bytesQueued;
-       uint16_t bytesVerified;
+       uint16_t bytesQueued; //c
+       uint16_t bytesVerified; //c
        uint8_t echoFailed;
        uint8_t writeBlockedSeen;
-       uint8_t holdClose;
-       uint16_t targetBytes;
+       uint8_t holdClose; //c
+       uint16_t targetBytes;//c
    } p4_client_state_t;
 
    // Independent application state for each accepted server socket.
+   // scenerio c: Stores each accepted server connection's pending echo DATA, receive counters, message parsing and pause and closing flags.
    typedef struct {
        uint8_t active;
        uint8_t paused;
@@ -118,17 +120,17 @@ implementation{
        uint8_t eofSeen;
        uint8_t closeStarted;
 
-       uint8_t pending[P4_ECHO_CHUNK];
-       uint8_t pendingLength;
-       uint8_t pendingOffset;
+       uint8_t pending[P4_ECHO_CHUNK];//c
+       uint8_t pendingLength; //c
+       uint8_t pendingOffset; //c
 
        uint16_t bytesReceived;
        uint16_t bytesEchoQueued;
 
        // Track newline-terminated messages independently.
-       uint16_t lineBytes;
-       uint16_t messageCount;
-   } p4_server_state_t;
+       uint16_t lineBytes; //c
+       uint16_t messageCount; //c
+   } p4_server_state_t; 
 
    // Project 4: One listener and separate per-socket records.
    socket_t p4ListenerFd = NULL_SOCKET;
@@ -138,7 +140,7 @@ implementation{
 
    p4_client_state_t p4Clients[MAX_NUM_OF_SOCKETS] = {0};
    p4_server_state_t p4Servers[MAX_NUM_OF_SOCKETS] = {0};
-
+    // 1. Partial Reads, Partial Writes and Echo Verification
    // Project 4: Generate one expected message byte.
    // Format: T + two hexadecimal tag digits + ':' +
    // printable letters + final newline.
@@ -174,7 +176,7 @@ implementation{
 
        return 'A' + ((position - 4 + tag) % 26);
    }
-
+    // 2. Partial Reads, Partial Writes and Echo Verification
     // Project 4: Generate bytes across both messages.
    uint8_t p4StreamByte(uint8_t tag, uint16_t position) {
 
@@ -219,14 +221,14 @@ implementation{
    event void Boot.booted(){
       call AMControl.start();
 
-      // dbg(GENERAL_CHANNEL, "Booted\n");
+
    }
 
    // This event is called when the radio is turned on.
    event void AMControl.startDone(error_t err){
       if(err == SUCCESS){
-         // dbg(GENERAL_CHANNEL, "Radio On\n"); // dbg = debug
-         call NDiscovery.start(); // add this qaz
+
+         call NDiscovery.start();
          // Project 2: Initialize the routing table.
          call Route.start();
       }else{
@@ -238,33 +240,17 @@ implementation{
    event void AMControl.stopDone(error_t err){}
    // This event is called when the radio receives a packet.
    event message_t* Receive.receive(message_t* msg, void* payload, uint8_t len){
-      // dbg(GENERAL_CHANNEL, "Packet Received\n");
+
       if(len==sizeof(pack)){
          pack* myMsg=(pack*) payload;
          call NDiscovery.receive(*myMsg); //added this qaz
          call Flooding.receive(*myMsg); 
-         // dbg(GENERAL_CHANNEL, "Package Payload: %s\n", myMsg->payload);
          return msg;
       }
       dbg(GENERAL_CHANNEL, "Unknown Packet Type %d\n", len);
       return msg;
    }
 
-   // PROJECT 2 - PHASE 3
-   // Called when an IP packet reaches this node.
-   // event void IP.receive(pack packet) {
-
-   //    dbg(ROUTING_CHANNEL,
-   //       "Node %d delivered IP packet: "
-   //       "src=%d dest=%d protocol=%d seq=%d\n",
-   //       TOS_NODE_ID,
-   //       packet.src,
-   //       packet.dest,
-   //       packet.protocol,
-   //       packet.seq);
-   // }
-
-   
    // PROJECT 2 - PHASE 3
    // Process IP packets delivered to this node.
    event void IP.receive(pack packet) {
@@ -329,23 +315,6 @@ implementation{
       }
    }
 
-
-   // This event is called when the radio receives a packet.
-   // event void CommandHandler.ping(uint16_t destination, uint8_t *payload){
-   //    dbg(GENERAL_CHANNEL, "PING EVENT \n");
-   //    // Create a new packet to send.
-   //    makePack(&sendPackage,
-   //       TOS_NODE_ID,
-   //       destination,
-   //       0,
-   //       PROTOCOL_PING,
-   //       0,
-   //       payload,
-   //       PACKET_MAX_PAYLOAD_SIZE);
-   //    call Flooding.send(sendPackage);
-   // }
-
-   
    // PROJECT 2 - PHASE 3
    // Send a PING using IP routing instead of flooding.
    event void CommandHandler.ping(
@@ -393,9 +362,6 @@ implementation{
    event void CommandHandler.printLinkState(){}
 
    event void CommandHandler.printDistanceVector(){}
-
-   // event void CommandHandler.setTestServer(){}
-   // event void CommandHandler.setTestClient(){}
 
    event void CommandHandler.setTestServer(uint8_t listenPort) {
       socket_t fd;
@@ -491,7 +457,7 @@ implementation{
    event void CommandHandler.setAppServer(){}
 
    event void CommandHandler.setAppClient(){}
-
+    // scenario c: Creates, binds and starts a listening socket, saves its descriptor and starts the application timer.
       // Project 4: Start a stream echo server.
    event void CommandHandler.setStreamServer(uint8_t listenPort) {
        socket_t fd;
@@ -548,7 +514,7 @@ implementation{
            "Node %d P4_SERVER_LISTENING fd=%d port=%d\n",
            TOS_NODE_ID, fd, listenPort);
    }
-
+    // scenario c: Creates and binds an independent client socket, initializes its application record, sets the target to 256 bytes and initiates the connection.
       // Project 4: Prepare an independent stream client.
    event void CommandHandler.setStreamClient(
        uint8_t localPort,
@@ -621,7 +587,7 @@ implementation{
            serverPort,
            tag);
    }
-
+    // 1. Pause/Resume Isolation and Fair Scheduling
     // Project 4: Pause or resume one accepted server socket.
    event void CommandHandler.setStreamPause(
        uint8_t fd,
@@ -647,7 +613,7 @@ implementation{
            return;
        }
 
-       // Change only this connection's application read state.
+       // Change only this pause flag connection's application read state. pause/resume
        p4Servers[fd].paused = paused;
 
        if (paused) {
@@ -674,7 +640,7 @@ implementation{
            name,
            passed ? "PASS" : "FAIL");
    }
-
+    //API test
    // Run local socket API tests before starting the server.
    void p4RunApiChecks() {
 
@@ -691,7 +657,7 @@ implementation{
        count = call Transport.read(
            NULL_SOCKET, &byteValue, 1);
 
-       p4ApiCheck("INVALID_DESCRIPTOR",
+       p4ApiCheck("INVALID_DESCRIPTOR", //API test
            count == 0 &&
            call Transport.lastStatus() == SOCK_BAD_FD);
 
@@ -717,7 +683,7 @@ implementation{
        // Another allocation must fail safely.
        extra = call Transport.socket();
 
-       p4ApiCheck("NO_RESOURCES",
+       p4ApiCheck("NO_RESOURCES", //API test
            extra == NULL_SOCKET &&
            call Transport.lastStatus() == SOCK_NO_RESOURCES);
 
@@ -788,7 +754,8 @@ implementation{
            call Transport.release(fds[i]);
        }
    }
-
+    // 1. Close Isolation: sets holdClose to prevent auto closing. 
+    // targetBytes goes from 256 to 264 because of 8 extra test bytes after the original message has been sent and verifed.
     // Project 4: Control deferred close and additional messages.
    event void CommandHandler.setStreamFollowup(
        uint8_t localPort,
@@ -866,11 +833,11 @@ implementation{
                return;
            }
 
-           // Action 0: Keep the connection open.
+           // Action 0: Keep the connection open. close: prevents the connection from being closed while the application is paused
            if (action == 0 &&
                !p4Clients[fd].started) {
 
-               p4Clients[fd].holdClose = 1;
+               p4Clients[fd].holdClose = 1; 
 
                dbg(GENERAL_CHANNEL,
                    "Node %d P4_CLIENT_HOLD_CLOSE fd=%d tag=%d\n",
@@ -880,8 +847,8 @@ implementation{
 
                return;
            }
-
-           // Action 1: Send an additional message only
+            //close: ensures that the connection is not closed prematurely while waiting for verification
+           // Action 1: Send an additional message only 
            // after the original echo has been verified.
            if (action == 1 &&
                p4Clients[fd].holdClose &&
@@ -915,7 +882,8 @@ implementation{
            "Node %d P4_FOLLOWUP_FAILED port=%d not found\n",
            TOS_NODE_ID, localPort);
    }
-
+    // scenario c: Finds the selected client by its local port, checks that it is connected and enables application DATA transmission.
+    // connected means handshake complete. started means the app is allowed to begin generating data
    // Project 4: Start a prepared client's DATA transfer.
    event void CommandHandler.setStreamStart(uint8_t localPort) {
        socket_t fd;
@@ -968,7 +936,7 @@ implementation{
       Package->protocol = protocol;
       memcpy(Package->payload, payload, length); // copy actual app message bytes into packet payload
    }
-
+    // scenario c: Notifies the application that the handshake has completed and marks the corresponding client as connected.
    event void Transport.connected(socket_t fd) {
 
       uint8_t testByte = 0;
@@ -1036,21 +1004,8 @@ implementation{
       }
    }
 
-   // event void Transport.peerClosed(socket_t fd) {
-
-   //     // Reject invalid socket numbers.
-   //     if (fd >= MAX_NUM_OF_SOCKETS) {
-   //         return;
-   //     }
-
-   //     // Remember which connection received FIN.
-   //     p3ServerClosePending[fd] = 1;
-
-   //     dbg(GENERAL_CHANNEL,
-   //         "Node %d socket %d PEER_CLOSE_REQUESTED\n",
-   //         TOS_NODE_ID, fd);
-   // }
-
+// 3. closed isolation: recieves notification that transport closed succeeded or failed, 
+//checks the final applicaiton results, clears the application record and calls Transport.release().
       // Project 4: Handle asynchronous connection completion.
    event void Transport.finished(socket_t fd, error_t result) {
 
@@ -1061,7 +1016,7 @@ implementation{
            return;
        }
 
-       // Handle completion of a Project 4 client.
+       // Handle completion of a Project 4 client. close isolation
        if (p4Clients[fd].active) {
 
            // Confirm that no unexpected echo bytes remain.
@@ -1104,7 +1059,7 @@ implementation{
                    p4Clients[fd].tag);
            }
 
-           // Clear the application record.
+           // Clear the application record. close isolation
            memset(&p4Clients[fd], 0,
                   sizeof(p4_client_state_t));
 
@@ -1142,7 +1097,7 @@ implementation{
 
            return;
        }
-
+        // 2. bounded failure and cleanup:
         // Clear legacy Project 3 application state on failure.
        if (result != SUCCESS) {
 
@@ -1156,14 +1111,15 @@ implementation{
 
        // Preserve successful Project 3 closing behavior.
    }
-
+   // 2. Close Isolation: notifies the application when remote endpoint has finished sending.
+   // it sets peerclosed flag for the corresponding socket server connection.
    event void Transport.peerClosed(socket_t fd) {
 
        // Reject invalid socket numbers.
        if (fd >= MAX_NUM_OF_SOCKETS) {
            return;
        }
-
+        //  close: marks the connection as peer-closed to prevent further reads from the remote endpoint
        // Project 4: An accepted server connection received FIN.
        if (p4Servers[fd].active) {
 
@@ -1193,7 +1149,8 @@ implementation{
            "Node %d socket %d PEER_CLOSE_REQUESTED\n",
            TOS_NODE_ID, fd);
    }
-
+   // 3. Pause/Resume Isolation and Fair Scheduling
+    // 3. Partial Reads, Partial Writes and Echo Verification
    // Project 4: Periodically service all stream sockets.
    event void Project4AppTimer.fired() {
        socket_t fd;
@@ -1207,11 +1164,11 @@ implementation{
         if (p4ListenerFd != NULL_SOCKET &&
            !p4AcceptPaused) {
 
-           fd = call Transport.accept(p4ListenerFd);
+           fd = call Transport.accept(p4ListenerFd); // partial
 
            if (fd != NULL_SOCKET && fd < MAX_NUM_OF_SOCKETS) {
 
-               // Initialize this accepted connection's state.
+               // Initialize this accepted connection's state. partial
                memset(&p4Servers[fd], 0,
                       sizeof(p4_server_state_t));
 
@@ -1224,16 +1181,17 @@ implementation{
                    fd);
            }
        }
-
+        // 7. Partial Reads, Partial Writes and Echo Verification: each socket is processed independently without waiting for another to finish
+        // runs every 250ms to accept connections, write, read and echo data, verify mmessages and request closing
        // Project 4: Echo pending DATA on its original connection.
        for (fd = 0; fd < MAX_NUM_OF_SOCKETS; fd++) {
-
-           if (!p4Servers[fd].active ||
+        // pause/resume: skips reading from the paused connection while allowing others to continue
+           if (!p4Servers[fd].active || 
                p4Servers[fd].pendingLength == 0) {
                continue;
            }
 
-           // Offer only the bytes not yet accepted by write().
+           // Offer only the bytes not yet accepted by write(). partial
            offered = p4Servers[fd].pendingLength -
                      p4Servers[fd].pendingOffset;
 
@@ -1245,7 +1203,7 @@ implementation{
 
            if (written > 0) {
 
-               // Advance only by bytes successfully queued.
+               // Advance only by bytes successfully queued. partial
                p4Servers[fd].pendingOffset += written;
                p4Servers[fd].bytesEchoQueued += written;
 
@@ -1257,15 +1215,15 @@ implementation{
                    (unsigned int)p4Servers[fd].bytesEchoQueued);
            }
 
-           // All bytes from this chunk have been queued.
-           if (p4Servers[fd].pendingOffset ==
+           // All bytes from this chunk have been queued. partial
+           if (p4Servers[fd].pendingOffset == 
                p4Servers[fd].pendingLength) {
 
                p4Servers[fd].pendingLength = 0;
                p4Servers[fd].pendingOffset = 0;
            }
        }
-
+            // 2. Pause/Resume Isolation and Fair Scheduling
               // Project 4: Read DATA independently from accepted sockets.
        for (fd = 0; fd < MAX_NUM_OF_SOCKETS; fd++) {
 
@@ -1280,7 +1238,7 @@ implementation{
                continue;
            }
 
-           // Read up to 19 bytes into this socket's pending buffer.
+           // Read up to 19 bytes into this socket's pending buffer. partial
            received = call Transport.read(
                fd,
                p4Servers[fd].pending,
@@ -1302,12 +1260,12 @@ implementation{
            }
 
            if (received > 0) {
-
+                // 8. Partial Reads, Partial Writes and Echo Verification
                // Retain these bytes until the echo is queued.
                p4Servers[fd].pendingLength = (uint8_t)received;
                p4Servers[fd].pendingOffset = 0;
 
-               // Track bytes received on this connection.
+               // Track bytes received on this connection. partial
                p4Servers[fd].bytesReceived += received;
 
                // Track message boundaries across partial reads.
@@ -1330,7 +1288,7 @@ implementation{
                        p4Servers[fd].lineBytes = 0;
                    }
                }
-
+                // 6. Partial Reads, Partial Writes and Echo Verification
                // Project 4: Print actual received text.
                // Use the returned length because stream data
                // is not guaranteed to be null-terminated.
@@ -1397,7 +1355,7 @@ implementation{
            if (offered > P4_WRITE_CHUNK) {
                offered = P4_WRITE_CHUNK;
            }
-
+            // partial
            // Generate the next section of this client's text.
            for (i = 0; i < offered; i++) {
                messageBytes[i] = p4StreamByte(
@@ -1424,7 +1382,7 @@ implementation{
                    "Node %d P4_IO_CHECK WRITE_WOULD_BLOCK fd=%d result=PASS\n",
                    TOS_NODE_ID, fd);
            }
-
+            // 4. Partial Reads, Partial Writes and Echo Verification
            // Advance only by bytes accepted into send storage.
            if (written > 0 && written <= offered) {
                p4Clients[fd].bytesQueued += written;
@@ -1454,7 +1412,7 @@ implementation{
          for (fd = 0; fd < MAX_NUM_OF_SOCKETS; fd++) {
 
             // Project 4: Close only after the complete echo is verified.
-           // Retry on a later timer tick if close cannot start yet.
+           // Retry on a later timer tick if close cannot start yet. close isolation
             if (p4Clients[fd].active &&
                p4Clients[fd].connected &&
                p4Clients[fd].bytesQueued == p4Clients[fd].targetBytes &&
@@ -1463,7 +1421,7 @@ implementation{
                !p4Clients[fd].holdClose &&
                !p4Clients[fd].closeStarted) {
 
-               if (call Transport.close(fd) == SUCCESS) {
+               if (call Transport.close(fd) == SUCCESS) { //close isolation
                    p4Clients[fd].closeStarted = 1;
 
                    dbg(GENERAL_CHANNEL,
@@ -1492,11 +1450,11 @@ implementation{
                continue;
            }
 
-           // Compare every byte against the original message.
+           // Compare every byte against the original message. partial
            for (i = 0; i < received; i++) {
 
-               if (p4Clients[fd].bytesVerified >= p4Clients[fd].targetBytes ||
-                   messageBytes[i] != p4StreamByte(
+               if (p4Clients[fd].bytesVerified >= p4Clients[fd].targetBytes || 
+                   messageBytes[i] != p4StreamByte( 
                        p4Clients[fd].tag,
                        p4Clients[fd].bytesVerified)) {
 
@@ -1525,7 +1483,7 @@ implementation{
                    p4Clients[fd].tag,
                    (unsigned int)received,
                    (unsigned int)p4Clients[fd].bytesVerified);
-
+                // 9. Partial Reads, Partial Writes and Echo Verification
                // The complete 256-byte echo matches.
                 // The complete expected echo matches.
                if (p4Clients[fd].bytesVerified ==
